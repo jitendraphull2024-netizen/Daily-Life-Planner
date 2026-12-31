@@ -119,31 +119,31 @@ struct LessonCard: View {
     var body: some View {
         let done = store.lessonDoneToday, promised = store.today.promised
         VStack(alignment: .leading, spacing: 14) {
-            Text(lesson.title).font(.loud(.title)).foregroundStyle(Theme.cream).fixedSize(horizontal: false, vertical: true)
-            Text(lesson.idea).font(.title3).foregroundStyle(Theme.cream.opacity(0.9))
+            Text(lesson.title).font(.system(.largeTitle, design: .serif, weight: .bold)).foregroundStyle(Theme.plum).fixedSize(horizontal: false, vertical: true)
+            Text(lesson.idea).font(.system(.title3, design: .serif)).lineSpacing(4).foregroundStyle(Theme.plum)
             VStack(alignment: .leading, spacing: 6) { Text("Do this today").font(.subheadline.weight(.bold)); Text(lesson.action).font(.headline) }
                 .foregroundStyle(Theme.plum).padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.mango, in: .rect(cornerRadius: 16))
-            Text("From \(lesson.source), \(lesson.author)").font(.subheadline).foregroundStyle(Theme.muted)
+            Text("From \(lesson.source), \(lesson.author)").font(.subheadline).foregroundStyle(Theme.plum.opacity(0.75))
             if daily {
-                if done { Label("Done. You're a little sharper than yesterday.", systemImage: "checkmark.seal.fill").foregroundStyle(Theme.mint) }
+                if done { Label("Done. You're a little sharper than yesterday.", systemImage: "checkmark.seal.fill").foregroundStyle(Color(red: 0.02, green: 0.42, blue: 0.29)) }
                 else {
                     if promised { Button("I did it") { withAnimation { store.completeLesson() } }.buttonStyle(BigButton(fill: Theme.mint)) }
                     else { Button("Start, about 5 minutes") { open = true }.buttonStyle(BigButton()) }
-                    if promised { Text("We'll check in this evening.").font(.footnote).foregroundStyle(Theme.muted) }
+                    if promised { Text("We'll check in this evening.").font(.footnote).foregroundStyle(Theme.plum.opacity(0.75)) }
                 }
             }
             if !daily || done {
-                Text(lesson.example).foregroundStyle(Theme.cream.opacity(0.9))
-                Text(lesson.reflect).font(.headline).foregroundStyle(Theme.coral)
-                if let n = store.state.notes[lesson.id], !n.isEmpty { Text("You wrote: \(n)").foregroundStyle(Theme.muted) }
+                Text(lesson.example).foregroundStyle(Theme.plum)
+                Text(lesson.reflect).font(.headline).foregroundStyle(Color(red: 0.72, green: 0.16, blue: 0.12))
+                if let n = store.state.notes[lesson.id], !n.isEmpty { Text("You wrote: \(n)").foregroundStyle(Theme.plum.opacity(0.75)) }
             }
             HStack {
                 ListenButton(lessons: [lesson])
                 let saved = store.state.saved.contains(lesson.id)
                 Button(saved ? "Saved" : "Save", systemImage: saved ? "bookmark.fill" : "bookmark") { store.toggleSaved(lesson) }
                 ShareLink(item: "\(lesson.title)\n\n\(lesson.idea)\n\nToday: \(lesson.action)\n\n(Idea from \(lesson.source), \(lesson.author))") { Label("Share", systemImage: "square.and.arrow.up") }
-            }.buttonStyle(.bordered)
-        }.panel().sensoryFeedback(.success, trigger: done).fullScreenCover(isPresented: $open) { LessonFlow(lesson: lesson) }
+            }.buttonStyle(.bordered).tint(Theme.plum)
+        }.panel(Theme.cream).sensoryFeedback(.success, trigger: done).fullScreenCover(isPresented: $open) { LessonFlow(lesson: lesson) }
     }
 }
 

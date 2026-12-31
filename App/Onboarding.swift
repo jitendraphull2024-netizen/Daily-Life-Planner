@@ -33,7 +33,7 @@ struct OnboardingView: View {
 
     private var intro: some View {
         Group {
-            FigureView(pose: "lateral").frame(height: 300)
+            HeroStage(pose: "lateral", progress: 0.35).containerRelativeFrame(.vertical) { h, _ in min(340, h * 0.5) }
             title("Build the V.\nKeep the jokes.", "Home cardio first, then dumbbells, then the real thing. Everything runs on this phone, with no account and no internet.")
             TextField("What should we call you?", text: $p.name).textContentType(.givenName).padding(16).background(Theme.card, in: .rect(cornerRadius: 16))
         }

@@ -96,8 +96,8 @@ struct LessonFlow: View {
         Narrator.shared.stop(); dismiss()
     }
     private func head(_ t: String) -> some View { Text(t).font(.headline).foregroundStyle(Theme.mango) }
-    private func big(_ t: String) -> some View { Text(t).font(.loud(.title)).foregroundStyle(Theme.cream).fixedSize(horizontal: false, vertical: true) }
-    private func prose(_ t: String) -> some View { Text(t).font(.title3).foregroundStyle(Theme.cream.opacity(0.92)).lineSpacing(4) }
+    private func big(_ t: String) -> some View { Text(t).font(.system(.largeTitle, design: .serif, weight: .bold)).foregroundStyle(Theme.cream).fixedSize(horizontal: false, vertical: true) }
+    private func prose(_ t: String) -> some View { Text(t).font(.system(.title2, design: .serif)).foregroundStyle(Theme.cream).lineSpacing(6) }
     private func field(_ t: String, _ v: Binding<String>) -> some View { TextField(t, text: v, axis: .vertical).lineLimit(3...8).padding(16).background(Theme.card, in: .rect(cornerRadius: 16)) }
 }
 

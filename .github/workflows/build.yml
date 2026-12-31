@@ -38,6 +38,8 @@ jobs:
           shot() { n=$1; shift; xcrun simctl launch --terminate-running-process "$ID" org.gnugroup.glowup "$@" >/dev/null; sleep 5; xcrun simctl io "$ID" screenshot "out/$n.png"; }
           shot 0-onboarding
           for t in today train fuel learn me; do shot "1-$t" -demo -tab $t; done
+          shot 1-today-morning -demo -tab today -hour 7
+          shot 1-today-noon -demo -tab today -hour 12
           shot 2-player -demo -player
           shot 3-fresh -demo -tab learn -fresh
       - name: Publish results to the glowup-output branch

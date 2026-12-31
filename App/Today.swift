@@ -11,72 +11,54 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    Text(line).font(.title3.weight(.semibold)).foregroundStyle(Theme.cream).frame(maxWidth: .infinity, alignment: .leading)
-                    mission
-                    HStack(spacing: 12) { water; week }.fixedSize(horizontal: false, vertical: true)
-                    if [1, 2].contains(Calendar.current.component(.weekday, from: .now)) {
-                        NavigationLink { ReviewView() } label: { HStack { Label("Your weekly review is ready", systemImage: "calendar.badge.checkmark").font(.headline); Spacer(); Image(systemName: "chevron.right") }.foregroundStyle(Theme.plum).panel(Theme.mint) }.buttonStyle(.plain)
-                    }
-                    lesson
-                    challenge
-                    if let e = store.saveError { Text(e).foregroundStyle(Theme.coral) }
-                }.padding(18)
+                VStack(spacing: 14) {
+                    hero
+                    VStack(spacing: 14) {
+                        HStack(spacing: 14) { WaterTile(); WeekTile() }.frame(minHeight: 188).fixedSize(horizontal: false, vertical: true)
+                        if [1, 2].contains(Calendar.current.component(.weekday, from: .now)) {
+                            NavigationLink { ReviewView() } label: { HStack { Label("Your weekly review is ready", systemImage: "calendar.badge.checkmark").font(.headline); Spacer(); Image(systemName: "chevron.right") }.foregroundStyle(Theme.plum).panel(Theme.mint) }.buttonStyle(Press())
+                        }
+                        lesson
+                        challenge
+                        if let e = store.saveError { Text(e).foregroundStyle(Theme.coral) }
+                    }.padding(.horizontal, 16).padding(.bottom, 24)
+                }
             }
-            .screen(store.state.profile.name.isEmpty ? "Today" : "Hey, \(store.state.profile.name)")
+            .ignoresSafeArea(edges: .top).background(Theme.plum)
             .toolbar { Button("Alarms and settings", systemImage: "alarm") { settings = true } }
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .sheet(isPresented: $settings) { SettingsView() }
             .onAppear { store.pinLesson() }
         }
     }
-    private var mission: some View {
+    private var hero: some View {
         let w = store.nextWorkout, steps = store.steps(w)
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(w.name).font(.loud(.title)).foregroundStyle(Theme.cream).minimumScaleFactor(0.7)
-                    Text("\(w.format.title), about \(Engine.minutes(steps)) min").foregroundStyle(Theme.mango).font(.subheadline.weight(.semibold))
-                }
-                Spacer()
-                VMeter(progress: store.phaseProgress).frame(width: 58, height: 58)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(line).font(.title2.weight(.bold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true).padding(.trailing, 56)
+            HeroStage(pose: store.library[w.items[0].ex]?.pose ?? "squat", progress: store.phaseProgress)
+                .containerRelativeFrame(.vertical) { h, _ in min(400, max(230, h * 0.40)) }.padding(.vertical, 14)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(w.name).font(.system(size: 44, weight: .black).width(.expanded)).foregroundStyle(Theme.cream).lineLimit(2).minimumScaleFactor(0.55).fixedSize(horizontal: false, vertical: true)
+                Text(store.trainedToday ? "Already trained today. Rest is part of the plan." : w.blurb).foregroundStyle(Theme.cream.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                LengthPicker()
+                Button { store.playing = w } label: { Label("\(store.trainedToday ? "Go again" : w.format == .boss ? "Fight" : "Start"), \(Engine.minutes(steps)) min", systemImage: w.format.icon) }.buttonStyle(BigButton())
             }
-            FigureView(pose: store.library[w.items[0].ex]?.pose ?? "squat").frame(height: 190)
-            Text(w.blurb).foregroundStyle(Theme.muted)
-            LengthPicker()
-            Button(store.trainedToday ? "Go again anyway" : w.format == .boss ? "Fight the boss" : "Start workout") { store.playing = w }.buttonStyle(BigButton())
-            if store.trainedToday { Text("Already trained today. Rest is part of the plan.").font(.footnote).foregroundStyle(Theme.mint) }
-        }.panel()
-    }
-    private var water: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Water", systemImage: "drop.fill").font(.headline).foregroundStyle(Theme.cream)
-            Text("\(store.today.water)/8").font(.loud(.title)).foregroundStyle(Theme.mint).contentTransition(.numericText())
-            Spacer(minLength: 0)
-            HStack {
-                Button("Remove a glass", systemImage: "minus") { store.drink(-1) }.disabled(store.today.water == 0)
-                Button("Add a glass", systemImage: "plus") { withAnimation { store.drink() } }
-            }.labelStyle(.iconOnly).buttonStyle(.bordered).controlSize(.large)
-        }.panel().sensoryFeedback(.increase, trigger: store.today.water)
-    }
-    private var week: some View {
-        let n = Engine.sessionsThisWeek(store.state.sessions, now: .now), t = store.state.profile.daysPerWeek
-        let s = Engine.streak(store.state.sessions, target: t, now: .now)
-        return VStack(alignment: .leading, spacing: 10) {
-            Label("This week", systemImage: "flame.fill").font(.headline).foregroundStyle(Theme.cream)
-            Text("\(n)/\(t)").font(.loud(.title)).foregroundStyle(Theme.coral)
-            Spacer(minLength: 0)
-            Text(s > 0 ? "\(s)-week streak" : "Hit \(t) to start a streak").font(.subheadline).foregroundStyle(Theme.muted)
-        }.panel()
+        }
+        .padding(.horizontal, 20).padding(.top, 64).padding(.bottom, 26)
+        .background {
+            SkyView().overlay(alignment: .bottom) { LinearGradient(colors: [.clear, Theme.plum.opacity(0.82), Theme.plum], startPoint: .top, endPoint: .bottom).frame(height: 330) }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
     @ViewBuilder private var lesson: some View {
         if let l = store.lesson {
             Button { store.tab = "learn" } label: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label(store.lessonDoneToday ? "Today's idea, done" : "Today's idea", systemImage: store.lessonDoneToday ? "checkmark.seal.fill" : "book.fill").font(.subheadline.weight(.bold)).foregroundStyle(store.lessonDoneToday ? Theme.mint : Theme.mango)
-                    Text(l.title).font(.loud(.title3)).foregroundStyle(Theme.cream).multilineTextAlignment(.leading)
-                    Text(l.source).font(.subheadline).foregroundStyle(Theme.muted)
-                }.panel()
-            }.buttonStyle(.plain)
+                    Label(store.lessonDoneToday ? "Today's idea, done" : "Today's idea", systemImage: store.lessonDoneToday ? "checkmark.seal.fill" : "book.fill").font(.subheadline.weight(.bold)).foregroundStyle(Theme.plum.opacity(0.75))
+                    Text(l.title).font(.system(.largeTitle, design: .serif, weight: .bold)).foregroundStyle(Theme.plum).multilineTextAlignment(.leading).minimumScaleFactor(0.7)
+                    Text(l.source).font(.system(.body, design: .serif)).italic().foregroundStyle(Theme.plum.opacity(0.75)).multilineTextAlignment(.leading)
+                }.panel(Theme.cream)
+            }.buttonStyle(Press())
         }
     }
     private var challenge: some View {
@@ -84,7 +66,9 @@ struct TodayView: View {
         return VStack(alignment: .leading, spacing: 12) {
             Text(d.title).font(.loud(.title3)).foregroundStyle(Theme.cream)
             Text(d.challenge).foregroundStyle(Theme.cream)
-            ProgressView(value: min(1, Double(store.challengeCount) / Double(d.target))).tint(Theme.coral)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 20, maximum: 28), spacing: 6)], alignment: .leading, spacing: 6) {
+                ForEach(0..<d.target, id: \.self) { i in Circle().fill(i < store.challengeCount ? Theme.coral : Theme.line).aspectRatio(1, contentMode: .fit) }
+            }.animation(.spring(duration: 0.4, bounce: 0.4), value: store.challengeCount).accessibilityHidden(true)
             HStack {
                 Text("\(store.challengeCount) of \(d.target)").foregroundStyle(Theme.muted)
                 Spacer()

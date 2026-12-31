@@ -9,15 +9,14 @@ enum Theme {
     static let plum = Color(red: 0.13, green: 0.07, blue: 0.15)
     static let card = Color(red: 0.22, green: 0.13, blue: 0.25)
     static let line = Color(red: 0.36, green: 0.24, blue: 0.40)
-    static var backdrop: some View {
-        LinearGradient(colors: [Color(red: 0.25, green: 0.10, blue: 0.27), plum], startPoint: .top, endPoint: .center).ignoresSafeArea()
-    }
+    static let sea = Color(red: 0.05, green: 0.20, blue: 0.29)
+    static var backdrop: some View { Backdrop() }
 }
 extension Font {
     static func loud(_ s: Font.TextStyle) -> Font { .system(s, weight: .black).width(.expanded) }
 }
 extension View {
-    func panel(_ fill: Color = Theme.card) -> some View { padding(18).frame(maxWidth: .infinity, alignment: .leading).background(fill, in: .rect(cornerRadius: 22)) }
+    func panel(_ fill: Color = Theme.card) -> some View { padding(18).frame(maxWidth: .infinity, alignment: .leading).background(fill, in: .rect(cornerRadius: 28)) }
     func screen(_ title: String) -> some View {
         scrollContentBackground(.hidden).background(Theme.backdrop).navigationTitle(title).toolbarTitleDisplayMode(.inlineLarge)
     }
@@ -25,8 +24,8 @@ extension View {
 struct BigButton: ButtonStyle {
     var fill = Theme.mango
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(.headline.weight(.heavy)).foregroundStyle(Theme.plum).frame(maxWidth: .infinity, minHeight: 56)
-            .background(fill, in: .capsule).scaleEffect(c.isPressed ? 0.97 : 1).animation(.snappy(duration: 0.15), value: c.isPressed)
+        c.label.font(.headline.weight(.heavy)).foregroundStyle(Theme.plum).frame(maxWidth: .infinity, minHeight: 58)
+            .background(LinearGradient(colors: [fill, fill.mix(with: Theme.coral, by: 0.22)], startPoint: .topLeading, endPoint: .bottomTrailing), in: .capsule).scaleEffect(c.isPressed ? 0.97 : 1).animation(.spring(duration: 0.25, bounce: 0.4), value: c.isPressed)
     }
 }
 struct Chip: View {
@@ -74,6 +73,7 @@ struct FigureView: View {
     let pose: String
     var weights = 0
     var paused = false
+    var outlined = false       // sticker outline, for bright backgrounds
     var still = false          // list thumbnails: draw once instead of animating dozens of rows
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -85,6 +85,7 @@ struct FigureView: View {
     private func canvas(at time: Double?) -> some View {
         Canvas { ctx, size in
             guard let p = Self.poses[pose] else { return }
+            if outlined { draw(p, &ctx, size, time ?? 0, outline: true) }
             draw(p, &ctx, size, time ?? p.dur * (reduceMotion ? 2.5 : 1))
         }
     }
@@ -98,12 +99,14 @@ struct FigureView: View {
         return zip(at(i), at(i + 1)).map { $0 + ($1 - $0) * e }
     }
 
-    private func draw(_ p: Pose, _ ctx: inout GraphicsContext, _ size: CGSize, _ time: Double) {
+    private func draw(_ p: Pose, _ ctx: inout GraphicsContext, _ size: CGSize, _ time: Double, outline: Bool = false) {
+        let extra = outline ? 3.4 : 0.0
+        func ink(_ c: Color) -> Color { outline ? Theme.plum : c }
         let f = keyframe(p, time), W = Double(size.width), H = Double(size.height), s = min(W / 100, H / 96)
         let ox = (W - 100 * s) / 2, oy = (H - 96 * s) / 2 + 4 * s
         func pt(_ x: Double, _ y: Double) -> CGPoint { .init(x: ox + x * s, y: oy + y * s) }
         func limb(_ a: P2, _ b: P2, _ c: P2, _ col: Color, _ w: Double) {
-            ctx.stroke(Path { $0.move(to: pt(a.x, a.y)); $0.addLine(to: pt(b.x, b.y)); $0.addLine(to: pt(c.x, c.y)) }, with: .color(col), style: .init(lineWidth: w * s, lineCap: .round, lineJoin: .round))
+            ctx.stroke(Path { $0.move(to: pt(a.x, a.y)); $0.addLine(to: pt(b.x, b.y)); $0.addLine(to: pt(c.x, c.y)) }, with: .color(ink(col)), style: .init(lineWidth: (w + extra) * s, lineCap: .round, lineJoin: .round))
         }
         func ik(_ a: P2, _ t: P2, _ l1: Double, _ l2: Double, _ bend: Double) -> (P2, P2) {
             let dx: Double = t.x - a.x, dy: Double = t.y - a.y, base: Double = atan2(dy, dx)
@@ -135,11 +138,12 @@ struct FigureView: View {
             let shape = Path { q in
                 q.move(to: pt(sh.x - 9, sh.y - 1)); q.addLine(to: pt(sh.x + 9, sh.y - 1)); q.addLine(to: pt(hip.x + 5, hip.y + 1)); q.addLine(to: pt(hip.x - 5, hip.y + 1)); q.closeSubpath()
             }
-            ctx.fill(shape, with: .color(Theme.cream)); ctx.stroke(shape, with: .color(Theme.cream), style: .init(lineWidth: 3 * s, lineJoin: .round))
+            ctx.fill(shape, with: .color(ink(Theme.cream))); ctx.stroke(shape, with: .color(ink(Theme.cream)), style: .init(lineWidth: (3 + extra) * s, lineJoin: .round))
         } else { limb(hip, neck, sh, Theme.cream, 8) }
-        let c = pt(f[0] + 34.5 * sin(r), f[1] + 34.5 * cos(r)), hr = 5.6 * s
-        ctx.fill(Path(ellipseIn: CGRect(x: c.x - hr, y: c.y - hr, width: hr * 2, height: hr * 2)), with: .color(Theme.cream))
+        let c = pt(f[0] + 34.5 * sin(r), f[1] + 34.5 * cos(r)), hr = (5.6 + extra / 2) * s
+        ctx.fill(Path(ellipseIn: CGRect(x: c.x - hr, y: c.y - hr, width: hr * 2, height: hr * 2)), with: .color(ink(Theme.cream)))
         side(1)
+        guard !outline else { return }
         let show = max(p.db, weights) == 0 ? [] : (p.db == 2 ? hands : [hands[1]])
         for h in show {
             let q = pt(h.x, h.y)

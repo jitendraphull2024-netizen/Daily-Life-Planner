@@ -13,13 +13,8 @@ struct FuelView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if let t {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack(alignment: .firstTextBaseline) { Text("\(store.today.protein) g").font(.loud(.largeTitle)).foregroundStyle(Theme.mango); Text("of \(t.protein) g protein").foregroundStyle(Theme.muted) }
-                            ProgressView(value: min(1, Double(store.today.protein) / Double(t.protein))).tint(Theme.mango)
-                            Text("Aim for roughly \(t.kcal) kcal a day. It's an estimate, so adjust it if your weight trend says otherwise.").font(.subheadline).foregroundStyle(Theme.muted)
-                        }.panel()
-                    } else { Text("Half the plate vegetables, a palm or two of protein, a fist of carbs, a thumb of fat. That's the whole system.").foregroundStyle(Theme.cream).panel() }
+                    PlateView(eaten: store.plate.map { store.today.meals.contains($0.id) }, protein: store.today.protein, target: t?.protein).padding(.vertical, 8)
+                    Text(t.map { "Aim for roughly \($0.kcal) kcal a day. It's an estimate, so adjust it if your weight trend says otherwise." } ?? "Half the plate vegetables, a palm or two of protein, a fist of carbs, a thumb of fat. That's the whole system.").font(.subheadline).foregroundStyle(Theme.cream.opacity(0.85))
                     HStack { Text("Today's plate").font(.loud(.title3)).foregroundStyle(Theme.cream); Spacer(); Button("Swap", systemImage: "shuffle") { var d = store.today; d.swaps += 1; withAnimation { store.today = d } }.buttonStyle(.bordered) }
                     ForEach(Array(store.plate.enumerated()), id: \.offset) { _, m in row(m, numbers: t != nil) }
                     Text("Extra protein").font(.headline).foregroundStyle(Theme.cream)
@@ -78,6 +73,11 @@ struct MeView: View {
             Text("V ratio").font(.headline).foregroundStyle(Theme.cream)
             if let a = pts.first, let b = pts.last {
                 let r0 = a.shoulders! / a.waist!, r = b.shoulders! / b.waist!
+                ZStack {
+                    TorsoShape(shoulders: b.shoulders!, waist: b.waist!).fill(LinearGradient(colors: [Theme.mango, Theme.coral], startPoint: .top, endPoint: .bottom))
+                    if pts.count > 1 { TorsoShape(shoulders: a.shoulders!, waist: a.waist!).stroke(Theme.cream, style: .init(lineWidth: 2, dash: [5, 5])) }
+                }.frame(height: 190).frame(maxWidth: 230).frame(maxWidth: .infinity).accessibilityHidden(true)
+                if pts.count > 1 { Text("Dashed line: where you started.").font(.footnote).foregroundStyle(Theme.muted) }
                 HStack(alignment: .firstTextBaseline) { Text("\(r, specifier: "%.2f")").font(.loud(.largeTitle)).foregroundStyle(Theme.mango); if pts.count > 1 { Text("\(r - r0, specifier: "%+.2f") since you started").foregroundStyle(Theme.mint) } }
                 Text("Shoulders divided by waist. Going up means the V is showing. Race your own number, not anyone else's.").font(.subheadline).foregroundStyle(Theme.muted)
             } else { Text("Measure around your shoulders and your waist to start tracking the V.").foregroundStyle(Theme.muted) }

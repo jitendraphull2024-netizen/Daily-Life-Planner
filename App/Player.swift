@@ -17,6 +17,7 @@ struct PlayerView: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scene
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let workout: Workout
     @State private var steps: [Step]            // fixed for this session, even if the plan moves on when it ends
     @State private var i = 0
@@ -34,7 +35,7 @@ struct PlayerView: View {
 
     var body: some View {
         Group { if done { FinishView(workout: workout, minutes: max(1, Int(Date.now.timeIntervalSince(started) / 60))) { dismiss() } } else { active } }
-            .background(Theme.backdrop)
+            .background { if done { Theme.backdrop } else { stage } }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true; enter() }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; Reminders.cancelTimer(); coach.stop() }
             .onChange(of: scene) { _, s in
@@ -43,18 +44,32 @@ struct PlayerView: View {
             }
             .sensoryFeedback(.impact(weight: .heavy), trigger: i)
     }
+    /// The colour drains from the screen as time runs out, so you can read the timer from across the room.
+    private var stage: some View {
+        let rest = step.kind == .rest
+        let hue = rest ? [Color(red: 0.10, green: 0.42, blue: 0.44), Color(red: 0.05, green: 0.24, blue: 0.32)] : [Color(red: 0.72, green: 0.22, blue: 0.20), Color(red: 0.36, green: 0.10, blue: 0.28)]
+        return ZStack(alignment: .bottom) {
+            Theme.plum
+            if step.isTimed {
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: paused)) { t in
+                    let f = max(0, min(1, (ends.map { $0.timeIntervalSince(t.date) } ?? left) / Double(max(1, step.amount))))
+                    LinearGradient(colors: hue, startPoint: .top, endPoint: .bottom).mask { Wave(level: f * 0.97, phase: reduceMotion ? 0 : t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000) * 1.6) }
+                }
+            } else { SkyView().overlay(Theme.plum.opacity(0.35)) }
+        }.ignoresSafeArea().accessibilityHidden(true)
+    }
     private var active: some View {
         VStack(spacing: 14) {
             HStack {
                 Button("End workout", systemImage: "xmark") { confirmQuit = true }.labelStyle(.iconOnly).frame(width: 44, height: 44)
                 Spacer()
-                Text(step.label).font(.headline).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(step.label).font(.headline).foregroundStyle(Theme.cream.opacity(0.88)).lineLimit(1)
                 Spacer()
                 Button(store.state.voice ? "Mute coach" : "Unmute coach", systemImage: store.state.voice ? "speaker.wave.2.fill" : "speaker.slash.fill") { store.state.voice.toggle(); if !store.state.voice { coach.stop() } }
                     .labelStyle(.iconOnly).frame(width: 44, height: 44)
             }.foregroundStyle(Theme.cream)
             bar
-            FigureView(pose: step.exercise.pose, paused: paused).frame(maxHeight: .infinity).opacity(step.kind == .rest ? 0.55 : 1)
+            FigureView(pose: step.exercise.pose, paused: paused, outlined: true).frame(maxHeight: .infinity).opacity(step.kind == .rest ? 0.55 : 1)
             if let c = step.card, step.kind == .work {
                 HStack(spacing: 6) { Text(c.rank); Image(systemName: c.suit) }.font(.loud(.title2)).foregroundStyle(c.suit.contains("heart") || c.suit.contains("diamond") ? Color(red: 0.8, green: 0.1, blue: 0.1) : Theme.plum)
                     .padding(.horizontal, 20).padding(.vertical, 12).background(Theme.cream, in: .rect(cornerRadius: 14)).rotationEffect(.degrees(-4))
@@ -62,12 +77,12 @@ struct PlayerView: View {
             VStack(spacing: 6) {
                 Text(step.kind == .rest ? "Rest" : step.exercise.name).font(.loud(.title2)).foregroundStyle(Theme.cream).multilineTextAlignment(.center)
                 amount
-                Text(step.kind == .rest ? "Next: \(step.exercise.name)" : step.exercise.cues[i % 2]).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                Text(step.kind == .rest ? "Next: \(step.exercise.name)" : step.exercise.cues[i % 2]).foregroundStyle(Theme.cream.opacity(0.88)).multilineTextAlignment(.center)
             }
             if step.exercise.db > 0 { weight }
             controls
         }
-        .padding(.horizontal, 20).padding(.bottom, 12)
+        .padding(.horizontal, 20).padding(.bottom, 12).dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .confirmationDialog("End this workout?", isPresented: $confirmQuit, titleVisibility: .visible) {
             Button("End without saving", role: .destructive) { dismiss() }
             if i * 2 >= steps.count { Button("Save what I did") { i = steps.count } }
@@ -77,7 +92,7 @@ struct PlayerView: View {
         let f = Double(i) / Double(steps.count)
         if workout.format == .boss {
             VStack(spacing: 5) {
-                HStack { Text(workout.boss).font(.subheadline.weight(.heavy)); Spacer(); Text("\(Int((1 - f) * 100)) HP").font(.subheadline.monospacedDigit()) }.foregroundStyle(Theme.coral)
+                HStack { Text(workout.boss).font(.subheadline.weight(.heavy)); Spacer(); Text("\(Int((1 - f) * 100)) HP").font(.subheadline.monospacedDigit()) }.foregroundStyle(Theme.cream)
                 ProgressView(value: 1 - f).tint(Theme.coral).scaleEffect(y: 2)
             }.animation(.snappy, value: i)
         } else { ProgressView(value: f).tint(Theme.mango).animation(.snappy, value: i).accessibilityLabel("Workout progress") }
@@ -86,11 +101,11 @@ struct PlayerView: View {
         if step.isTimed {
             TimelineView(.periodic(from: .now, by: 0.2)) { t in
                 let s = max(0, ends.map { $0.timeIntervalSince(t.date) } ?? left), n = Int(s.rounded(.up))
-                Text("\(n / 60):\(String(format: "%02d", n % 60))").font(.system(size: 76, weight: .black).width(.expanded).monospacedDigit()).foregroundStyle(Theme.mango).minimumScaleFactor(0.5)
+                Text("\(n / 60):\(String(format: "%02d", n % 60))").font(.system(size: 96, weight: .black).width(.expanded).monospacedDigit()).foregroundStyle(.white).minimumScaleFactor(0.5)
                     .onChange(of: n) { _, v in tick(v) }
             }
         } else {
-            Text("\(step.amount)" + (step.exercise.perSide ? " each side" : " reps")).font(.system(size: step.exercise.perSide ? 42 : 60, weight: .black).width(.expanded)).foregroundStyle(Theme.mango).minimumScaleFactor(0.5).lineLimit(1)
+            Text("\(step.amount)" + (step.exercise.perSide ? " each side" : " reps")).font(.system(size: step.exercise.perSide ? 46 : 76, weight: .black).width(.expanded)).foregroundStyle(.white).minimumScaleFactor(0.5).lineLimit(1)
         }
     }
     private var weight: some View {
@@ -100,7 +115,7 @@ struct PlayerView: View {
                 Text(String(format: "%.1f kg", w) + (step.exercise.db == 2 ? " each hand" : "")).font(.headline).foregroundStyle(Theme.cream)
             }
             if store.state.bump.contains(id) { Text("Felt easy last time. Try the next weight up.").font(.footnote).foregroundStyle(Theme.mint).frame(maxWidth: .infinity, alignment: .leading) }
-        }.padding(14).background(Theme.card, in: .rect(cornerRadius: 16))
+        }.padding(14).background(Theme.plum.opacity(0.6), in: .rect(cornerRadius: 16))
     }
     private var controls: some View {
         HStack(spacing: 12) {
@@ -135,7 +150,7 @@ struct FinishView: View {
     var body: some View {
         VStack(spacing: 22) {
             Spacer()
-            VShape().fill(LinearGradient(colors: [Theme.mango, Theme.coral], startPoint: .top, endPoint: .bottom)).frame(width: 170, height: 160).scaleEffect(pop ? 1 : 0.3)
+            VShape().fill(LinearGradient(colors: [Theme.mango, Theme.coral], startPoint: .top, endPoint: .bottom)).frame(width: 230, height: 215).scaleEffect(pop ? 1 : 0.3)
             Text(workout.format == .boss ? "\(workout.boss) defeated" : "Workout done").font(.loud(.title)).foregroundStyle(Theme.cream).multilineTextAlignment(.center)
             Text(line).font(.title3).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Text("\(minutes) min, +100 aura").font(.headline).foregroundStyle(Theme.mango)
@@ -144,7 +159,7 @@ struct FinishView: View {
             HStack(spacing: 10) { ForEach(Rating.allCases, id: \.self) { r in
                 Button(r.title) { store.finish(workout, minutes: minutes, rating: r); close() }.buttonStyle(BigButton(fill: r == .easy ? Theme.mint : r == .good ? Theme.mango : Theme.coral)) } }
             Text("This sets how hard the next one is.").font(.footnote).foregroundStyle(Theme.muted)
-        }.padding(22).frame(maxWidth: .infinity, maxHeight: .infinity).sensoryFeedback(.success, trigger: pop)
+        }.padding(22).frame(maxWidth: .infinity, maxHeight: .infinity).overlay { VBurst() }.sensoryFeedback(.success, trigger: pop)
             .onAppear {
                 line = Engine.lines(store.content, "done", tones: store.state.profile.tones, count: 1, seed: Int.random(in: 0...99999))[0]
                 withAnimation(.spring(duration: 0.6, bounce: 0.5)) { pop = true }
