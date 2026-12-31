@@ -83,6 +83,7 @@ struct LearnView: View {
     enum Section: String, CaseIterable { case today = "Today", looks = "Look better", hacks = "Hacks", fresh = "Fresh" }
     @Environment(Store.self) private var store
     @State private var section = Section.today
+    @State private var demoLesson = CommandLine.arguments.contains("-lesson")
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -97,6 +98,7 @@ struct LearnView: View {
                 }.padding(18)
             }.screen("Learn")
                 .onAppear { if CommandLine.arguments.contains("-fresh") { section = .fresh } }
+                .fullScreenCover(isPresented: $demoLesson) { if let l = store.lesson { LessonFlow(lesson: l) } }
         }
     }
     @ViewBuilder private var today: some View {

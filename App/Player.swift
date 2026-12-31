@@ -36,7 +36,7 @@ struct PlayerView: View {
     var body: some View {
         Group { if done { FinishView(workout: workout, minutes: max(1, Int(Date.now.timeIntervalSince(started) / 60))) { dismiss() } } else { active } }
             .background { if done { Theme.backdrop } else { stage } }
-            .onAppear { UIApplication.shared.isIdleTimerDisabled = true; enter() }
+            .onAppear { UIApplication.shared.isIdleTimerDisabled = true; if CommandLine.arguments.contains("-finish") { i = steps.count } else { enter() } }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; Reminders.cancelTimer(); coach.stop() }
             .onChange(of: scene) { _, s in
                 if s == .background, !done, let e = ends { Reminders.timerDone(in: e.timeIntervalSinceNow, body: step.kind == .rest ? "Rest is over. \(step.exercise.name) next." : "\(step.exercise.name) done.") }

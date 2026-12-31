@@ -215,7 +215,7 @@ final class Store {
         var s = AppState(); s.onboarded = true; s.profile.name = "JP"; s.profile.gear = ["dumbbells", "barbell"]; s.xp = 1240; s.sessionInPhase = 7
         let cal = Calendar.current
         for w in 0..<6 { for d in [1, 3, 5] { if w > 0 || d == 1 {
-            s.sessions.append(Session(date: cal.date(byAdding: .day, value: -(w * 7 + d - 1), to: .now)!, workoutID: "s1", name: "The Couch", minutes: 24, rating: .good)) } } }
+            s.sessions.append(Session(date: cal.date(byAdding: .day, value: -(w * 7 + d), to: .now)!, workoutID: "s1", name: "The Couch", minutes: 24, rating: .good)) } } }
         for i in 0..<7 { s.measures.append(Measure(date: cal.date(byAdding: .day, value: -42 + i * 7, to: .now)!, weight: 76 - Double(i) * 0.4, waist: 88 - Double(i) * 0.5, shoulders: 114 + Double(i) * 0.4)) }
         s.days[Engine.dayKey(.now)] = DayLog(water: 4, meals: [], protein: 46)
         s.alarms = [AlarmSetting(label: "Wake up", kind: "wake", hour: 6, minute: 30, weekdays: [2, 3, 4, 5, 6], backup: true),

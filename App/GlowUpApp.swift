@@ -45,7 +45,7 @@ struct RootView: View {
             .onAppear {
                 let a = CommandLine.arguments
                 if let i = a.firstIndex(of: "-tab"), a.count > i + 1 { store.tab = a[i + 1] }
-                if a.contains("-player") { store.playing = store.nextWorkout }
+                if a.contains("-player") || a.contains("-finish") { store.playing = store.nextWorkout }
             }
         } else { OnboardingView() }
     }

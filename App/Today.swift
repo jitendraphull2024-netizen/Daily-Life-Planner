@@ -2,7 +2,7 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(Store.self) private var store
-    @State private var settings = false
+    @State private var settings = CommandLine.arguments.contains("-settings")
     private var line: String {
         let h = Calendar.current.component(.hour, from: .now), d = Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0
         let key = store.trainedToday ? "done" : h < 11 ? "wake" : h < 15 ? "lunch" : h < 18 ? "move" : h < 21 ? "workout" : "evening"
@@ -24,6 +24,7 @@ struct TodayView: View {
                     }.padding(.horizontal, 16).padding(.bottom, 24)
                 }
             }
+            .scrollEdgeEffectHidden(true, for: .top).defaultScrollAnchor(demoAnchor)
             .ignoresSafeArea(edges: .top).background(Theme.plum)
             .toolbar { Button("Alarms and settings", systemImage: "alarm") { settings = true } }
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -46,7 +47,7 @@ struct TodayView: View {
         }
         .padding(.horizontal, 20).padding(.top, 64).padding(.bottom, 26)
         .background {
-            SkyView().overlay(alignment: .bottom) { LinearGradient(colors: [.clear, Theme.plum.opacity(0.82), Theme.plum], startPoint: .top, endPoint: .bottom).frame(height: 330) }
+            SkyView(fades: true)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
@@ -113,7 +114,7 @@ struct TrainView: View {
                 VMeter(progress: now ? store.phaseProgress : i < store.state.phaseIndex ? 1 : 0).frame(width: 40, height: 40)
                 VStack(alignment: .leading) {
                     Text(p.name).font(.loud(.title3)).foregroundStyle(Theme.cream)
-                    Text(p.tag).font(.subheadline).foregroundStyle(Theme.muted)
+                    Text(p.tag).font(.subheadline).foregroundStyle(now ? Theme.cream.opacity(0.9) : Theme.muted)
                 }
             }
             Text(p.goal).foregroundStyle(Theme.cream.opacity(0.85))
@@ -126,10 +127,11 @@ struct TrainView: View {
             if p.id == "vtaper", !store.state.profile.gear.contains("pullup") { Text("Best next buy: a pull-up bar. Add it in settings and pull-ups join your back days.").font(.footnote).foregroundStyle(Theme.mint) }
             ForEach(p.workouts) { w in
                 NavigationLink { WorkoutDetail(workout: w) } label: {
-                    HStack { Image(systemName: w.format.icon).frame(width: 28).foregroundStyle(Theme.coral); Text(w.name).foregroundStyle(Theme.cream); Spacer(); Image(systemName: "chevron.right").foregroundStyle(Theme.muted) }.frame(minHeight: 44)
+                    HStack { Image(systemName: w.format.icon).frame(width: 28).foregroundStyle(now ? Theme.mango : Theme.coral); Text(w.name).foregroundStyle(Theme.cream); Spacer(); Image(systemName: "chevron.right").foregroundStyle(Theme.muted) }.frame(minHeight: 44)
                 }.buttonStyle(.plain)
             }
-        }.panel(now ? Theme.card : Theme.card.opacity(0.55))
+        }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+            .background { if now { SkyView().overlay(Theme.plum.opacity(0.52)) } else { Theme.card.opacity(0.55) } }.clipShape(.rect(cornerRadius: 28))
     }
 }
 struct WorkoutDetail: View {

@@ -38,11 +38,33 @@ jobs:
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/GlowUp.app
           shot() { n=$1; shift; xcrun simctl launch --terminate-running-process "$ID" org.gnugroup.glowup "$@" >/dev/null; sleep 5; xcrun simctl io "$ID" screenshot "out/$n.png"; }
           shot 0-onboarding
-          for t in today train fuel learn me; do shot "1-$t" -demo -tab $t; done
+          for t in today train fuel learn me; do shot "1-$t" -demo -tab $t -hour 17; done
           shot 1-today-morning -demo -tab today -hour 7
           shot 1-today-noon -demo -tab today -hour 12
+          shot 1-today-night -demo -tab today -hour 22
+          shot 1-today-lower -demo -tab today -bottom
+          shot 1-me-lower -demo -tab me -bottom
           shot 2-player -demo -player
-          shot 3-fresh -demo -tab learn -fresh
+          shot 2-finish -demo -finish
+          shot 3-lesson -demo -tab learn -lesson
+          shot 3-settings -demo -tab today -settings
+          # Smallest supported iPhone
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS-26' in r['identifier']][-1])")
+          if SE=$(xcrun simctl create small "iPhone SE (3rd generation)" "$RT"); then
+            xcrun simctl shutdown "$ID"; ID=$SE; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
+            xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/GlowUp.app
+            shot 9-small-onboarding; shot 9-small-today -demo -tab today -hour 17; shot 9-small-player -demo -player; shot 9-small-lesson -demo -tab learn -lesson
+          fi
+      - name: Check the live sources behind Get fresh content
+        if: always()
+        run: |
+          Y=$(date +%Y)
+          {
+            for f in health_medicine/fitness health_medicine/nutrition mind_brain/psychology; do echo "$f: $(curl -s -m 20 -A 'GlowUp/1.0 (personal app)' "https://www.sciencedaily.com/rss/$f.xml" | grep -c '<item>') items"; done
+            curl -sG -m 30 -A 'GlowUp/1.0 (personal app)' https://openlibrary.org/search.json --data-urlencode "q=subject:\"self-help\" first_publish_year:[$((Y-1)) TO $Y] language:eng" --data-urlencode fields=key,title,author_name,first_publish_year --data-urlencode limit=20 --data-urlencode sort=readinglog \
+              | python3 -c "import json,sys;d=json.load(sys.stdin)['docs'];print('books:',len(d));[print(' ',b['title'],'/',(b.get('author_name') or ['?'])[0],b.get('first_publish_year')) for b in d]"
+          } > out/feeds.txt 2>&1 || true
+          cat out/feeds.txt
       - name: Publish results to the glowup-output branch
         if: always()
         run: |

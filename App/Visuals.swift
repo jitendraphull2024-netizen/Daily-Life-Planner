@@ -21,10 +21,12 @@ struct Sky: Equatable {
 
 struct SkyView: View {
     var sky = Sky.at()
+    var fades = false      // ends in plum, so the content below continues seamlessly
     var body: some View {
-        MeshGradient(width: 3, height: 3,
-                     points: [[0, 0], [0.5, 0], [1, 0], [0, 0.45], [0.62, 0.55], [1, 0.38], [0, 1], [0.5, 1], [1, 1]],
-                     colors: [sky.top, sky.top, sky.top, sky.mid, sky.mid, sky.top, sky.low, sky.mid, sky.low])
+        let glow = sky.mid.mix(with: sky.low, by: 0.55), end = fades ? Theme.plum : sky.low
+        MeshGradient(width: 3, height: 4,
+                     points: [[0, 0], [0.5, 0], [1, 0], [0, 0.26], [0.45, 0.32], [1, 0.24], [0, 0.56], [0.55, 0.60], [1, 0.54], [0, 1], [0.5, 1], [1, 1]],
+                     colors: [sky.top, sky.top, sky.top, sky.mid.mix(with: sky.top, by: 0.35), sky.mid, sky.mid.mix(with: sky.top, by: 0.55), sky.low, glow, sky.mid.mix(with: sky.low, by: 0.35), end, end, end])
             .accessibilityHidden(true)
     }
 }
@@ -49,7 +51,7 @@ struct HeroStage: View {
             let w = min(g.size.width * 0.94, g.size.height * 1.12)
             ZStack(alignment: .bottom) {
                 ZStack(alignment: .bottom) {
-                    VShape().fill(Theme.plum.opacity(0.42))
+                    VShape().fill(.white.opacity(0.16))
                     LinearGradient(colors: [Theme.cream, Theme.mango, Theme.coral], startPoint: .top, endPoint: .bottom)
                         .mask(alignment: .bottom) { Rectangle().frame(height: g.size.height * 0.92 * max(0.05, progress)) }
                         .mask(VShape())
@@ -157,18 +159,30 @@ struct PlateView: View {
 struct TorsoShape: Shape {
     var shoulders, waist: Double       // cm around
     func path(in r: CGRect) -> Path {
-        // Circumference drives width; the difference is exaggerated a little so small changes are visible.
-        let base = 130.0, sw = r.width * min(1, pow(shoulders / base, 1.6)), ww = r.width * 0.92 * min(1, pow(waist / base, 1.6)), x = r.midX
-        return Path { p in
-            p.move(to: .init(x: x - sw / 2, y: r.minY + r.height * 0.14))
-            p.addQuadCurve(to: .init(x: x, y: r.minY), control: .init(x: x - sw * 0.28, y: r.minY + r.height * 0.02))
-            p.addQuadCurve(to: .init(x: x + sw / 2, y: r.minY + r.height * 0.14), control: .init(x: x + sw * 0.28, y: r.minY + r.height * 0.02))
-            p.addQuadCurve(to: .init(x: x + ww / 2, y: r.maxY), control: .init(x: x + sw * 0.46, y: r.minY + r.height * 0.55))
-            p.addLine(to: .init(x: x - ww / 2, y: r.maxY))
-            p.addQuadCurve(to: .init(x: x - sw / 2, y: r.minY + r.height * 0.14), control: .init(x: x - sw * 0.46, y: r.minY + r.height * 0.55))
+        // Differences are exaggerated a little so that a centimetre is visible.
+        let w = Double(r.width), h = Double(r.height), x = Double(r.midX), y = Double(r.minY)
+        let sw = w / 2 * min(1, pow(shoulders / 128, 2)), ww = w / 2 * 0.86 * min(1, pow(waist / 118, 1.7)), neck = w * 0.085
+        func p(_ dx: Double, _ dy: Double) -> CGPoint { CGPoint(x: x + dx, y: y + h * dy) }
+        return Path { q in
+            q.move(to: p(-neck, 0))
+            for s in [-1.0, 1.0] {
+                if s < 0 {
+                    q.addQuadCurve(to: p(-sw * 0.80, 0.15), control: p(-neck * 1.1, 0.10))
+                    q.addQuadCurve(to: p(-sw * 0.96, 0.36), control: p(-sw * 1.10, 0.18))
+                    q.addQuadCurve(to: p(-ww, 1), control: p(-sw * 0.86, 0.62))
+                    q.addLine(to: p(ww, 1))
+                } else {
+                    q.addQuadCurve(to: p(sw * 0.96, 0.36), control: p(sw * 0.86, 0.62))
+                    q.addQuadCurve(to: p(sw * 0.80, 0.15), control: p(sw * 1.10, 0.18))
+                    q.addQuadCurve(to: p(neck, 0), control: p(neck * 1.1, 0.10))
+                }
+            }
+            q.closeSubpath()
         }
     }
 }
+/// Lets the build machine photograph the lower half of a screen.
+let demoAnchor: UnitPoint = CommandLine.arguments.contains("-bottom") ? .bottom : .top
 
 // MARK: Celebration
 

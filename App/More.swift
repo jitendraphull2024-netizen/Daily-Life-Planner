@@ -63,7 +63,7 @@ struct MeView: View {
                     photos
                     history
                 }.padding(18)
-            }.screen("Me").sheet(isPresented: $adding) { MeasureSheet() }
+            }.defaultScrollAnchor(demoAnchor).screen("Me").sheet(isPresented: $adding) { MeasureSheet() }
                 .onChange(of: pick) { _, p in Task { await add(p) } }
         }
     }
@@ -73,10 +73,13 @@ struct MeView: View {
             Text("V ratio").font(.headline).foregroundStyle(Theme.cream)
             if let a = pts.first, let b = pts.last {
                 let r0 = a.shoulders! / a.waist!, r = b.shoulders! / b.waist!
+                VStack(spacing: -4) {
+                Circle().fill(Theme.cream).frame(width: 46, height: 46)
                 ZStack {
                     TorsoShape(shoulders: b.shoulders!, waist: b.waist!).fill(LinearGradient(colors: [Theme.mango, Theme.coral], startPoint: .top, endPoint: .bottom))
                     if pts.count > 1 { TorsoShape(shoulders: a.shoulders!, waist: a.waist!).stroke(Theme.cream, style: .init(lineWidth: 2, dash: [5, 5])) }
-                }.frame(height: 190).frame(maxWidth: 230).frame(maxWidth: .infinity).accessibilityHidden(true)
+                }.frame(width: 220, height: 190)
+                }.frame(maxWidth: .infinity).accessibilityHidden(true)
                 if pts.count > 1 { Text("Dashed line: where you started.").font(.footnote).foregroundStyle(Theme.muted) }
                 HStack(alignment: .firstTextBaseline) { Text("\(r, specifier: "%.2f")").font(.loud(.largeTitle)).foregroundStyle(Theme.mango); if pts.count > 1 { Text("\(r - r0, specifier: "%+.2f") since you started").foregroundStyle(Theme.mint) } }
                 Text("Shoulders divided by waist. Going up means the V is showing. Race your own number, not anyone else's.").font(.subheadline).foregroundStyle(Theme.muted)
