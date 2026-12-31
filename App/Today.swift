@@ -2,7 +2,8 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(Store.self) private var store
-    @State private var settings = CommandLine.arguments.contains("-settings")
+    @State private var settings = false
+    @State private var scrolled = false
     private var line: String {
         let h = Calendar.current.component(.hour, from: .now), d = Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0
         let key = store.trainedToday ? "done" : h < 11 ? "wake" : h < 15 ? "lunch" : h < 18 ? "move" : h < 21 ? "workout" : "evening"
@@ -24,12 +25,15 @@ struct TodayView: View {
                     }.padding(.horizontal, 16).padding(.bottom, 24)
                 }
             }
-            .scrollEdgeEffectHidden(true, for: .top).defaultScrollAnchor(demoAnchor)
+            .scrollEdgeEffectHidden(!scrolled, for: .top)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 24 } action: { _, now in scrolled = now }
+            .defaultScrollAnchor(demoAnchor)
             .ignoresSafeArea(edges: .top).background(Theme.plum)
             .toolbar { Button("Alarms and settings", systemImage: "alarm") { settings = true } }
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .sheet(isPresented: $settings) { SettingsView() }
             .onAppear { store.pinLesson() }
+            .task { if CommandLine.arguments.contains("-settings") { try? await Task.sleep(for: .seconds(1)); settings = true } }
         }
     }
     private var hero: some View {
@@ -47,7 +51,7 @@ struct TodayView: View {
         }
         .padding(.horizontal, 20).padding(.top, 64).padding(.bottom, 26)
         .background {
-            SkyView(fades: true)
+            SkyView(fades: true).overlay { LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: Theme.plum.opacity(0.72), location: 0.60), .init(color: Theme.plum, location: 0.88)], startPoint: .top, endPoint: .bottom) }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }

@@ -36,7 +36,7 @@ jobs:
           grep -E "Test Case.*(passed|failed)|Executed" out/test.log > out/tests.txt
           xcrun simctl boot "$ID" 2>/dev/null || true; xcrun simctl bootstatus "$ID"
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/GlowUp.app
-          shot() { n=$1; shift; xcrun simctl launch --terminate-running-process "$ID" org.gnugroup.glowup "$@" >/dev/null; sleep 5; xcrun simctl io "$ID" screenshot "out/$n.png"; }
+          shot() { n=$1; shift; xcrun simctl launch --terminate-running-process "$ID" org.gnugroup.glowup "$@" >/dev/null; sleep 6; xcrun simctl io "$ID" screenshot "out/$n.png"; for w in 10 25; do [ $(stat -f%z "out/$n.png") -gt 150000 ] && break; echo "$n blank, waiting $w s more" | tee -a out/slow.txt; sleep $w; xcrun simctl io "$ID" screenshot "out/$n.png"; done; }
           shot 0-onboarding
           for t in today train fuel learn me; do shot "1-$t" -demo -tab $t -hour 17; done
           shot 1-today-morning -demo -tab today -hour 7

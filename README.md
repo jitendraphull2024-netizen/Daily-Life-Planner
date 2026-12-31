@@ -2,6 +2,12 @@
 
 Offline-first iOS app: workouts, food, a daily lesson, and funny alarms. SwiftUI, iOS 26, no accounts, no analytics, no third-party code.
 
+<p>
+<img src="../../raw/glowup-output/1-today-morning.png" width="24%" alt="Today screen in the morning"> <img src="../../raw/glowup-output/1-today-night.png" width="24%" alt="Today screen at night"> <img src="../../raw/glowup-output/2-player.png" width="24%" alt="Workout timer"> <img src="../../raw/glowup-output/1-learn.png" width="24%" alt="Daily lesson">
+</p>
+
+The sky follows the real time of day, the V fills as you finish a phase, and in a workout the whole screen is the timer.
+
 ## 1. Get the app file
 
 Every push to `main` is built and tested on a GitHub Mac. The result lands on the [`glowup-output`](../../tree/glowup-output) branch:

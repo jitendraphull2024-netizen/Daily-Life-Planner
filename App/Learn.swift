@@ -206,7 +206,7 @@ struct FreshView: View {
             if !store.feed.books.isEmpty {
                 Text("New self-help books").font(.loud(.title3)).foregroundStyle(Theme.cream)
                 ForEach(store.feed.books) { b in if let u = URL(string: "https://openlibrary.org" + b.key) { Link(destination: u) { row(b.title, "\(b.author), \(b.year)") } } }
-                Text("From Open Library's catalogue. New is not the same as good; we haven't reviewed these.").font(.footnote).foregroundStyle(Theme.muted)
+                Text("From Open Library's catalogue. Some are new editions of classics. We haven't reviewed any of them.").font(.footnote).foregroundStyle(Theme.muted)
             }
         }
     }
