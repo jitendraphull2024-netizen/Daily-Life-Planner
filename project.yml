@@ -1,0 +1,69 @@
+name: GlowUp
+options:
+  bundleIdPrefix: org.gnugroup
+  deploymentTarget: { iOS: "26.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GLOWUP_CONTENT_URL: ""
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  GlowUp:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies: [{ target: GlowUpWidget }]
+    entitlements:
+      path: App/GlowUp.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.gnugroup.glowup]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.gnugroup.glowup
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: GlowUp
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: { UIColorName: "" }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Dark
+        NSAlarmKitUsageDescription: GlowUp rings your wake-up and workout alarms, even when your iPhone is on silent.
+        GlowUpContentURL: $(GLOWUP_CONTENT_URL)
+        UIBackgroundModes: [audio]
+        ITSAppUsesNonExemptEncryption: false
+  GlowUpWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    entitlements:
+      path: Widget/GlowUpWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.gnugroup.glowup]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.gnugroup.glowup.widget
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: GlowUp
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+  GlowUpTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: GlowUp }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  GlowUp:
+    build: { targets: { GlowUp: all, GlowUpTests: [test] } }
+    test: { targets: [GlowUpTests] }

@@ -1,0 +1,48 @@
+name: Build
+on:
+  push: { branches: [main], paths-ignore: ["**.md"] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: build, cancel-in-progress: true }
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          mkdir -p out
+          xcodebuild -version | tee out/versions.txt
+          which xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate
+      - name: Build unsigned IPA
+        run: |
+          set -o pipefail
+          xcodebuild -project GlowUp.xcodeproj -scheme GlowUp -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > out/build.log 2>&1 || { grep -E "error:|warning: unre" out/build.log | sort -u > out/errors.txt; tail -40 out/build.log; exit 1; }
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/GlowUp.app Payload/ && true
+          # Ad-hoc signature that only carries the entitlements. SideStore reads them and re-signs with your Apple Account.
+          codesign -f -s - --entitlements Widget/GlowUpWidget.entitlements Payload/GlowUp.app/PlugIns/GlowUpWidget.appex
+          codesign -f -s - --entitlements App/GlowUp.entitlements Payload/GlowUp.app
+          codesign -d --entitlements - Payload/GlowUp.app
+          zip -qry out/GlowUp.ipa Payload
+      - name: Test and take screenshots
+        run: |
+          set -o pipefail
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcodebuild -project GlowUp.xcodeproj -scheme GlowUp -destination "id=$ID" -derivedDataPath build CODE_SIGN_IDENTITY=- test > out/test.log 2>&1 || { grep -E "error:|failed" out/test.log | sort -u > out/errors.txt; cat out/errors.txt; exit 1; }
+          grep -E "Test Case.*(passed|failed)|Executed" out/test.log > out/tests.txt
+          xcrun simctl boot "$ID" 2>/dev/null || true; xcrun simctl bootstatus "$ID"
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/GlowUp.app
+          shot() { n=$1; shift; xcrun simctl launch --terminate-running-process "$ID" org.gnugroup.glowup "$@" >/dev/null; sleep 5; xcrun simctl io "$ID" screenshot "out/$n.png"; }
+          shot 0-onboarding
+          for t in today train fuel learn me; do shot "1-$t" -demo -tab $t; done
+          shot 2-player -demo -player
+          shot 3-fresh -demo -tab learn -fresh
+      - name: Publish results to the glowup-output branch
+        if: always()
+        run: |
+          rm -f out/test.log; cd out && git init -q -b glowup-output && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Results for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" glowup-output
