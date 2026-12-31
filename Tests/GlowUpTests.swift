@@ -118,7 +118,7 @@ final class GlowUpTests: XCTestCase {
     }
     func testFoodTargetsAreSafe() {
         var p = Profile(); p.weightKg = 80; p.heightCm = 175; p.age = 30; p.goal = .lean
-        let bmr = 10 * 80 + 6.25 * 175 - 150 + 5
+        let bmr: Double = 1748.75      // Mifflin-St Jeor by hand: 800 + 1093.75 - 150 + 5
         XCTAssertGreaterThanOrEqual(Double(Engine.targets(p)!.kcal), bmr - 25); XCTAssertEqual(Engine.targets(p)!.protein, 130)
         p.weightKg = 50; let light = Engine.targets(p)!; p.goal = .recomp
         XCTAssertEqual(light, Engine.targets(p)!, "no deficit when already light")

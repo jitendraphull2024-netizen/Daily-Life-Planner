@@ -33,6 +33,7 @@ targets:
         UILaunchScreen: { UIColorName: "" }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIUserInterfaceStyle: Dark
+        UIRequiresFullScreen: true
         NSAlarmKitUsageDescription: GlowUp rings your wake-up and workout alarms, even when your iPhone is on silent.
         GlowUpContentURL: $(GLOWUP_CONTENT_URL)
         UIBackgroundModes: [audio]
