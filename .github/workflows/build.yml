@@ -6,8 +6,8 @@ permissions: { contents: write }
 concurrency: { group: build, cancel-in-progress: true }
 jobs:
   ios:
-    runs-on: macos-26
-    timeout-minutes: 25
+    runs-on: macos-26-intel   # Apple silicon runners have long queues; Intel builds the same app
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Generate project
