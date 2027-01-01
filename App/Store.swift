@@ -48,6 +48,8 @@ final class Store {
             }
         } else { state = AppState() }
         if state.contentURL.isEmpty, !demo { state.contentURL = Bundle.main.object(forInfoDictionaryKey: "GlowUpContentURL") as? String ?? "" }
+        if demo, let i = CommandLine.arguments.firstIndex(of: "-theme"), CommandLine.arguments.count > i + 1 { state.theme = CommandLine.arguments[i + 1] }
+        ThemeBox.shared.palette = .named(state.theme)
     }
 
     /// Bursts of changes (steppers, sliders) become one disk write.
@@ -76,7 +78,7 @@ final class Store {
     }
     func steps(_ w: Workout) -> [Step] {
         let p = program.phases.first { $0.workouts.contains(w) } ?? phase
-        return Engine.fit(state.length) { v in
+        return Engine.fit(program.extras.contains(w) ? 0 : state.length) { v in
             Engine.steps(for: w, phase: p, session: p.id == phase.id ? state.sessionInPhase : 0, days: state.profile.daysPerWeek, difficulty: state.difficulty,
                          lowImpact: state.profile.lowImpact, library: library, upgrades: program.upgrades, gear: state.profile.gear, volume: v)
         }
@@ -121,13 +123,17 @@ final class Store {
         return state.days.filter { $0.key.hasPrefix(prefix) && $0.value.challenge }.count
     }
 
-    private func shareWithWidget() {
-        guard state.onboarded else { return }
-        let l = lesson
-        Snapshot(day: Engine.dayKey(.now), lesson: l?.title ?? "", action: l?.action ?? "", workout: nextWorkout.name, trained: trainedToday,
-                 week: Engine.sessionsThisWeek(state.sessions, now: .now), target: state.profile.daysPerWeek,
-                 streak: Engine.streak(state.sessions, target: state.profile.daysPerWeek, now: .now), water: today.water).save()
+    func setTheme(_ id: String) { ThemeBox.shared.palette = .named(id); state.theme = id; saveNow() }
+    var snapshot: Snapshot {
+        let l = lesson, t = today, key = Engine.dayKey(.now), target = state.profile.daysPerWeek
+        return Snapshot(day: key, lesson: l?.title ?? "", action: l?.action ?? "", source: l?.source ?? "", workout: nextWorkout.name, phase: phase.name, trained: trainedToday,
+                        week: Engine.sessionsThisWeek(state.sessions, now: .now), target: target, streak: Engine.streak(state.sessions, target: target, now: .now),
+                        water: t.water, waterDay: key, progress: phaseProgress, theme: state.theme, protein: t.protein, proteinTarget: Engine.targets(state.profile)?.protein ?? 0,
+                        challenge: drop.challenge, level: Engine.level(state.xp).title, meals: plate.map(\.name))
     }
+    private func shareWithWidget() { if state.onboarded, Snapshot.folder != nil { snapshot.save() } }
+    /// Counts glasses that were tapped on the widget while the app was closed.
+    func collectWidgetTaps() { let n = Snapshot.takePending(); if n > 0 { for _ in 0..<n { drink() }; saveNow() } }
     func logWeight(_ kg: Double) {
         guard (30...300).contains(kg) else { return }
         // Repeat syncs on one day replace the earlier weight.
@@ -160,18 +166,24 @@ final class Store {
         while did(i) { n += 1; i += 1 }
         return n
     }
-    /// The one button: research headlines, new books and, if an address is set, new lessons, meals and lines.
+    /// The only place in the app that goes online, and only because you pressed the button.
+    /// Everything loads at the same time and gives up after ten seconds.
     func getFresh() async {
         guard !loadingFeed else { return }
-        loadingFeed = true; feedStatus = ""; defer { loadingFeed = false }
-        let r = await FeedLoader.refresh(feed)
+        loadingFeed = true; feedStatus = ""; updateStatus = ""; defer { loadingFeed = false }
+        async let fresh = FeedLoader.refresh(feed)
+        async let pack = FeedLoader.contentPack(state.contentURL)
+        let (r, p) = await (fresh, pack)
         feed = r.feed
-        let before = content.version
-        if !state.contentURL.isEmpty { await monthlyUpdate(force: true) }
-        let extra = content.version > before ? " New lessons and content installed too." : ""
+        var extra = ""
+        if case .file(let data, let tag) = p {
+            let before = content.version
+            if (try? install(data)) != nil { UserDefaults.standard.set(tag, forKey: "contentTag") }
+            if content.version > before { extra = " New lessons, meals and jokes are in." }
+        }
         switch r.ok {
-        case 0: feedStatus = "Couldn't reach the web. Your saved content still works." + extra
-        case FeedLoader.sources.count + 1: feedStatus = "All fresh, just now." + extra
+        case 0: feedStatus = (p.reached ? "The news sources didn't answer." : "Couldn't reach the web. Everything you have still works.") + extra
+        case FeedLoader.sources.count + 1: feedStatus = "All fresh." + extra
         default: feedStatus = "Some sources didn't answer. The rest is fresh." + extra
         }
     }
@@ -184,18 +196,6 @@ final class Store {
 
     func refreshReminders() { let s = state, c = content; Task { await Reminders.reschedule(s, c) } }
 
-    /// Checks at most once every 30 days, and only if a content address is set. Everything works without it.
-    func monthlyUpdate(force: Bool = false) async {
-        guard !state.contentURL.isEmpty else { if force { updateStatus = "Add a content address first." }; return }
-        if !force, let last = state.lastContentCheck, Date.now.timeIntervalSince(last) < 30 * 86400 { return }
-        guard let url = URL(string: state.contentURL), url.scheme == "https" else { updateStatus = "The address must start with https://"; return }
-        do {
-            let (data, resp) = try await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20))
-            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { updateStatus = "The address didn't return a file."; return }
-            try install(data)
-            state.lastContentCheck = .now
-        } catch { updateStatus = "Update didn't work. Still using the content you have." }
-    }
     func install(_ data: Data) throws {
         guard data.count < 2_000_000, let c = try? JSONDecoder().decode(Content.self, from: data), c.isUsable else {
             updateStatus = "That file isn't valid GlowUp content. Nothing changed."; throw CocoaError(.fileReadCorruptFile)

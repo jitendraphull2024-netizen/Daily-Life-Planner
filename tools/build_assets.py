@@ -26,7 +26,7 @@ def render(name,notes,step,wavef,secs=24):
         i+=L;k+=1
     m=max(map(abs,b)); w=wave.open(f"/tmp/{name}.wav","wb"); w.setnchannels(1);w.setsampwidth(2);w.setframerate(R)
     w.writeframes(b"".join(struct.pack("<h",int(x/m*30000*min(1,.35+i/(R*8)))) for i,x in enumerate(b))); w.close()
-    subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"/tmp/{name}.wav","-c:a","pcm_s16le",f"App/Resources/{name}.caf"],check=True)
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"/tmp/{name}.wav","-c:a","adpcm_ima_qt",f"App/Resources/{name}.caf"],check=True)
 s=math.sin;T=2*math.pi
 bell=lambda f,t:s(T*f*t)+.5*s(T*f*2.76*t)*math.exp(-6*t)
 sq=lambda f,t:(1 if s(T*f*t)>0 else -1)*.6+.4*s(T*f*t)

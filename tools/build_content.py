@@ -132,6 +132,26 @@ d|Paisa vasool workout, boss.
 h|You did the thing you said you'd do. Huge.
 h|Another brick in the V. Proud of you."""))
 hacks=[
+("Kitchen","Freeze the ginger","Freeze ginger whole and grate it straight from the freezer. No peeling, no waste, no fibres."),
+("Kitchen","Roti insurance","Cook rotis three-quarters through, cool and freeze with paper between them. Fresh roti in a minute."),
+("Kitchen","Soak on autopilot","Put rajma or chana in water before bed. Tomorrow's protein sorts itself out overnight."),
+("Kitchen","Slow the spoon","Put the spoon down between bites. You'll notice you're full before the plate does."),
+("Productivity","Park downhill","Stop work mid-sentence or mid-task, with the next step written down. Starting tomorrow takes seconds."),
+("Productivity","One-tab rule","When stuck, close every tab but one. If you need another, you'll remember it."),
+("Productivity","Batch the boring","Do bills, replies and bookings in one 30-minute slot a week. They stop leaking into every day."),
+("Productivity","Say it with a date","Replace soon with Thursday 5 pm. People trust dates."),
+("Social","Arrive with a question","Before any party, prepare one good question. What are you excited about lately? works everywhere."),
+("Social","Praise behind backs","Say something kind about someone who isn't there. It travels, and it always arrives."),
+("Social","The graceful exit","It was great talking, I'm going to say hi to a few people. Smile, go. Nobody minds."),
+("Home","Ten-minute reset","Set a timer and tidy until it rings. Stop even if you're winning."),
+("Home","Dry shoes fast","Stuff wet shoes with newspaper and change it once. Ready by morning, even in July."),
+("Home","The launch pad","One tray by the door for keys, wallet and earphones. You just got five minutes a day back."),
+("Money","The 24-hour cart","Leave online carts alone for a day. Half of it stops being necessary."),
+("Money","Name the savings","Rename your savings account after the goal. It's harder to raid something called Ladakh 2028."),
+("Mind","Worry window","Give worries a 15-minute slot at 6 pm. When one shows up early, tell it to come back."),
+("Mind","Change the room","Stuck on a thought? Change rooms or go outside. The scenery does half the work."),
+("Travel","Photograph the essentials","Keep photos of your parking spot, hotel card and luggage. Lost things get found faster."),
+("Travel","Roll, don't fold","Roll T-shirts and pack socks inside shoes. There's now space for dumbbells. Kidding. Mostly."),
 ("Kitchen","The curd upgrade","Hang dahi in a clean cloth in the fridge overnight. You get thick, higher-protein hung curd for the price of dahi."),
 ("Kitchen","Egg meal prep","Boil six eggs, store them unpeeled in the fridge and eat within a week. Snack crisis solved."),
 ("Kitchen","Chutney is a cheat code","Mint-coriander chutney makes plain chicken, eggs or paneer taste like a restaurant did it."),
@@ -153,6 +173,21 @@ hacks=[
 ("Mind","Brag file","Keep a note of small wins. Read it when your brain starts writing fan fiction about failure."),
 ("Travel","Hotel room kit","Pike push-ups, split squats, towel pulldowns, plank. No gym, no excuses, no baggage fee.")]
 glow=[
+("V-taper","Lats you can see","Most people row with their arms. Think elbow to back pocket and pause for a second. Your lats will finally get the message."),
+("V-taper","Upper chest fills shirts","An incline angle, even feet-up push-ups, hits the upper chest that fills a collar."),
+("V-taper","Neck and traps, gently","Farmer carries and rows build the traps that frame your neck. No special machine needed."),
+("V-taper","Measure the same way","Same time, same spot, relaxed, tape level. Otherwise you're tracking the tape, not yourself."),
+("Posture","Unlock the hips","Sitting shortens the front of the hips. Hold a half-kneeling stretch for 30 seconds a side and stand taller."),
+("Posture","Walk like you've arrived","Eyes up, arms loose, slightly slower. It changes how the room reads you."),
+("Style","White T-shirt test","Find one plain T-shirt that fits perfectly and buy three. Most outfits just got solved."),
+("Style","Shoes get noticed","Clean shoes lift a cheap outfit. Dirty ones sink an expensive one."),
+("Style","Iron the collar","No time? Iron only the collar and front placket. That's what people see."),
+("Style","Roll the sleeves","Two neat folds to just below the elbow. Forearms are free advertising."),
+("Grooming","Brow and nose patrol","Two minutes on Sunday for stray nose, ear and brow hair. Small job, big difference."),
+("Grooming","Floss before the date","Fresh breath starts between the teeth and on the tongue, not in the mint."),
+("Skin","Sunscreen amount","Roughly two finger-lengths for face and neck. Reapply every two hours in strong sun."),
+("Skin","Patch test first","Try any new product on your inner arm for a day or two before it meets your face."),
+("Presence","Finish your sentences","Trailing off sounds unsure. Land the last word at the same volume as the first."),
 ("V-taper","What the V is made of","Wider shoulders (side delts), a wider back (lats) and a leaner waist. You can train the first two directly. The waist comes from overall fat loss, not crunches."),
 ("V-taper","Side delts: little and often","Side delts respond well to lighter weights, higher reps and frequent work. That's why lateral raises keep turning up in your plan."),
 ("V-taper","Be honest about frame","Collarbone and hip width are genetic. Muscle and posture still change the outline a lot. Compare with last month's you only."),
@@ -175,6 +210,25 @@ glow=[
 ("Presence","Be on time","Punctual, phone away, remembers details. Unfairly attractive.")]
 def m(n,k,slot,p,c,how,e=""): return dict(name=n,kind=k,slot=slot,protein=p,kcal=c,how=how)
 meals=[
+m("Besan chilla, paneer filling","veg","breakfast",24,410,"2 besan chillas, 60 g grated paneer, onion, coriander."),
+m("Idli, sambar, boiled egg","egg","breakfast",19,400,"3 idlis, big bowl of sambar, 1 boiled egg."),
+m("Vegetable upma, curd, peanuts","veg","breakfast",16,390,"1 cup upma with vegetables, 150 g curd, a spoon of peanuts."),
+m("Ragi dosa, paneer bhurji","veg","breakfast",21,420,"2 ragi dosas, 70 g paneer bhurji."),
+m("Chicken sandwich, curd mint","chicken","breakfast",31,390,"100 g shredded chicken, hung curd, mint, brown bread."),
+m("Egg and spinach wrap","egg","breakfast",21,370,"2 eggs, 30 g cheese, spinach, 1 roti."),
+m("Coastal veg bowl","veg","lunch",24,560,"1 cup rice, 1 cup cowpea curry, 60 g paneer, cabbage thoran."),
+m("Chicken keema, peas, roti","chicken","lunch",41,560,"150 g chicken keema, half cup peas, 2 rotis."),
+m("Kadhi, rice, paneer tikka","veg","lunch",26,580,"1 cup kadhi, 1 cup rice, 80 g paneer tikka."),
+m("Egg biryani, raita","egg","lunch",25,590,"3 eggs, 1.25 cups biryani rice, 150 g raita."),
+m("Lemon chicken rice bowl","chicken","lunch",39,550,"150 g chicken, 1 cup rice, cucumber, lemon, curd."),
+m("Sprouts bhel","veg","snack",11,210,"1 cup sprouts, puffed rice, onion, tomato, chutney."),
+m("Makhana and milk","veg","snack",11,230,"25 g roasted makhana, 250 ml milk."),
+m("Curd, banana, seeds","veg","snack",10,230,"200 g curd, 1 small banana, a spoon of seeds."),
+m("Egg white chaat","egg","snack",15,130,"4 egg whites, onion, chilli, lemon."),
+m("Chicken tikka salad","chicken","dinner",38,390,"150 g chicken tikka, big salad, hung curd dressing."),
+m("Lauki chana dal, roti","veg","dinner",19,430,"1.25 cups lauki chana dal, 2 rotis, 100 g curd."),
+m("Soya keema, roti","veg","dinner",32,430,"45 g dry soya granules, peas, tomato masala, 2 rotis."),
+m("Egg drop soup, paneer toast","egg","dinner",27,400,"2 eggs in clear soup with vegetables, 50 g paneer on toast."),
 m("Masala omelette, 2 toast","egg","breakfast",22,380,"3 eggs, onion, tomato, chilli, coriander. 2 slices brown bread."),
 m("Egg bhurji and roti","egg","breakfast",23,420,"3 eggs scrambled with masala, 2 small rotis."),
 m("Boiled eggs and fruit","egg","breakfast",19,310,"3 boiled eggs, a banana, black pepper and chaat masala."),
@@ -228,9 +282,9 @@ drops=[
 ("Festival Season Survival","Walk 10 minutes after dinner, 15 days.",15,"Enjoy the mithai. Then take it for a walk."),
 ("Diwali Delts","12 workouts, lights and all.",12,"Shoulders so capped they need their own rangoli."),
 ("Wrap-Up Arc","Finish the year with 12 workouts.",12,"Your year in review, featuring you.")]
-c=dict(schema=1,version=1,updated="2027-01-01",lines=lines,lessons=lessons,
+c=dict(schema=1,version=2,updated="2027-01-01",lines=lines,lessons=lessons,
  hacks=[dict(tag=a,title=b,body=d) for a,b,d in hacks],glow=[dict(tag=a,title=b,body=d) for a,b,d in glow],
  meals=meals,drops=[dict(month=i+1,title=a,challenge=b,target=n,note=d) for i,(a,b,n,d) in enumerate(drops)])
 for k,v in lines.items(): assert all(len(x["text"])<=95 for x in v),k
-json.dump(c,open("App/Resources/content.json","w"),ensure_ascii=False,indent=1)
+json.dump(c,open("App/Resources/content.json","w"),ensure_ascii=False,separators=(",",":"))
 print(sum(map(len,lines.values())),"lines",len(meals),"meals",len(lessons),"lessons from",len({l["source"] for l in lessons}),"sources",len(hacks)+len(glow),"tips")

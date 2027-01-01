@@ -108,6 +108,19 @@ final class GlowUpTests: XCTestCase {
         let b = FeedLoader.parseBooks(Data(#"{"docs":[{"key":"/works/1","title":"T","author_name":["A"],"first_publish_year":2026},{"key":"/works/2","title":"No author"}]}"#.utf8))
         XCTAssertEqual(b.map(\.author), ["A"]); XCTAssertTrue(FeedLoader.parseBooks(Data()).isEmpty)
     }
+    func testThemesAreCompleteAndSwitch() {
+        XCTAssertEqual(Set(Palette.all.map(\.id)).count, Palette.all.count); XCTAssertTrue(Palette.all.allSatisfy { $0.skies.count == 4 })
+        XCTAssertEqual(Palette.all[0].sky(hour: 4), Palette.all[0].skies[3]); XCTAssertEqual(Palette.all[0].sky(hour: 12), Palette.all[0].skies[1])
+        let s = Store(demo: true); s.setTheme("holi"); XCTAssertEqual(Theme.p.id, "holi"); XCTAssertEqual(s.snapshot.theme, "holi"); s.setTheme("sunset")
+    }
+    func testSideQuestsAreShortAndLeaveThePlanAlone() {
+        let s = Store(demo: true), before = s.state.sessionInPhase; s.state.length = 40
+        for w in s.program.extras { XCTAssertLessThanOrEqual(Engine.minutes(s.steps(w)), 16, w.name) }
+        s.finish(s.program.extras[0], minutes: 5, rating: .good); XCTAssertEqual(s.state.sessionInPhase, before)
+    }
+    func testNothingGoesOnlineWithoutAnAddressOrHttps() async {
+        for a in ["", "http://x.org/a.json", "file:///etc/hosts"] { let p = await FeedLoader.contentPack(a); XCTAssertFalse(p.reached) }
+    }
     func testStreak() {
         let now = cal.date(from: DateComponents(year: 2027, month: 1, day: 13, hour: 12))!
         func at(_ d: Int) -> Session { Session(date: cal.date(byAdding: .day, value: -d, to: now)!, workoutID: "", name: "", minutes: 1, rating: .good) }

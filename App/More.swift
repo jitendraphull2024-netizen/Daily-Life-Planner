@@ -56,6 +56,7 @@ struct MeView: View {
                         Text("Level \(l.n), \(store.state.xp) aura, \(store.state.sessions.count) workouts").foregroundStyle(Theme.muted)
                     }.panel()
                     NavigationLink { ReviewView() } label: { HStack { Label("Weekly review", systemImage: "calendar.badge.checkmark").font(.headline); Spacer(); Image(systemName: "chevron.right") }.foregroundStyle(Theme.cream).panel() }.buttonStyle(.plain)
+                    NavigationLink { WidgetGallery() } label: { HStack { Label("Widgets", systemImage: "square.grid.2x2.fill").font(.headline); Spacer(); Image(systemName: "chevron.right") }.foregroundStyle(Theme.cream).panel() }.buttonStyle(.plain)
                     ratio
                     chart("Weight", "kg", Theme.mango) { $0.weight }
                     chart("Waist", "cm", Theme.coral) { $0.waist }
@@ -117,10 +118,10 @@ struct MeView: View {
     }
     private func add(_ item: PhotosPickerItem?) async {
         guard let d = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: d) else { return }
-        let k = min(1, 1400 / max(img.size.width, img.size.height)), size = CGSize(width: img.size.width * k, height: img.size.height * k)
+        let k = min(1, 1200 / max(img.size.width, img.size.height)), size = CGSize(width: img.size.width * k, height: img.size.height * k)
         let small = UIGraphicsImageRenderer(size: size).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
-        let file = "photo-\(UUID().uuidString).jpg"
-        guard let j = small.jpegData(compressionQuality: 0.82), (try? j.write(to: Store.folder.appending(path: file))) != nil else { return }
+        let file = "photo-\(UUID().uuidString).heic"
+        guard let j = small.heicData() ?? small.jpegData(compressionQuality: 0.8), (try? j.write(to: Store.folder.appending(path: file))) != nil else { return }
         store.state.photos.append(Photo(date: .now, file: file)); pick = nil
     }
 }
@@ -172,6 +173,10 @@ struct SettingsView: View {
         @Bindable var store = store
         NavigationStack {
             Form {
+                Section("Look") {
+                    NavigationLink { ThemeGallery() } label: { LabeledContent("Theme", value: Theme.p.name) }
+                    NavigationLink("Widgets") { WidgetGallery() }
+                }
                 Section("Alarms") {
                     if let p = alarms.problem { Text(p).foregroundStyle(Theme.coral) }
                     ForEach($store.state.alarms) { $a in NavigationLink { AlarmEditor(alarm: $a) } label: {
@@ -194,10 +199,11 @@ struct SettingsView: View {
                 }
                 Section {
                     TextField("https:// content address (optional)", text: $store.state.contentURL).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-                    Button("Check now") { Task { await store.monthlyUpdate(force: true) } }
+                    Button(store.loadingFeed ? "Getting fresh content" : "Get fresh content") { Task { await store.getFresh() } }.disabled(store.loadingFeed)
+                    if !store.feedStatus.isEmpty { Text(store.feedStatus).foregroundStyle(Theme.muted) }
                     Button("Load a content file") { importing = true }
                     if !store.updateStatus.isEmpty { Text(store.updateStatus).foregroundStyle(Theme.muted) }
-                } header: { Text("Monthly content") } footer: { Text("Version \(store.content.version), \(store.content.updated). With an address set, GlowUp checks once every 30 days. Without one, the 12 built-in monthly themes still rotate.") }
+                } header: { Text("Content") } footer: { Text("Pack \(store.content.version), \(store.content.updated). GlowUp goes online only when you press the button, never by itself.") }
                 Section {
                     if let backup { ShareLink("Save a backup", item: backup) }
                     Button("Restore a backup") { restoring = true }

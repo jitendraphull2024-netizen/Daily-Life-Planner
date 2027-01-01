@@ -5,10 +5,16 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
+    MARKETING_VERSION: "2.0.0"
     CURRENT_PROJECT_VERSION: "1"
-    GLOWUP_CONTENT_URL: ""
+    GLOWUP_CONTENT_URL: "https://raw.githubusercontent.com/jitendraphull2024-netizen/Daily-Life-Planner/main/App/Resources/content.json"
     TARGETED_DEVICE_FAMILY: "1"
+  configs:
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: "-Osize"
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_INSTALLED_PRODUCT: YES
+      COPY_PHASE_STRIP: NO
 targets:
   GlowUp:
     type: application
@@ -30,9 +36,8 @@ targets:
         CFBundleDisplayName: GlowUp
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen: { UIColorName: "" }
+        UILaunchScreen: { UIColorName: Launch }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIUserInterfaceStyle: Dark
         UIRequiresFullScreen: true
         NSAlarmKitUsageDescription: GlowUp rings your wake-up and workout alarms, even when your iPhone is on silent.
         GlowUpContentURL: $(GLOWUP_CONTENT_URL)

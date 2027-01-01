@@ -91,11 +91,20 @@ dict(id="final",name="Final Boss",tag="Strength plus endurance",weeks=6,db=True,
  w("f4","Your Old Self","boss","He knows every excuse you've got. He wrote them.",B(("burpee",8,25),("renegade",10,20),("goblet",15,20),("pushup",15,20),("pullover",12,20),("plank",45,60)),"Your Old Self",4),
  w("f5","Deck of Doom: No Refunds","deck","Sixteen cards. The house always sweats.",B(("thruster",1,20),("row2",1,20),("split",1,20),("legraise",1,20)),rounds=16),
 ])]
+# Short extras. They earn aura but never move the main plan.
+extras=[
+ w("x1","Desk Escape","circuit","Five minutes, office clothes, no sweat. Your chair won't even notice.",B(("wallangel",10,10),("calf",15,10),("march",30,10),("squat",10,15)),rounds=2),
+ w("x2","Hotel Room Heist","circuit","In and out quietly. Leave no fingerprints, take all the gains.",B(("split",8,15),("pike",8,15),("towelpull",12,15),("plank",30,20)),rounds=3),
+ w("x3","Abs of Mild Steel","circuit","Not steel. Not yet. Getting there.",B(("deadbug",30,10),("legraise",8,10),("hollow",20,15),("vacuum",12,15)),rounds=3),
+ w("x4","The Snooze Button","boss","It has beaten you hundreds of mornings. This one is different.",B(("inchworm",4,10),("squat",10,10),("shadowbox",30,10),("kneepushup",6,15)),"The Snooze Button",2),
+ w("x5","Pump Before Photo","sets","Fifteen minutes before the camera. Shoulders and back, light and quick.",[it("lateral",3,15,25),it("towelpull",2,15,25),it("pushup",2,10,30)]),
+ w("x6","Rain Check","deck","Monsoon cancelled your run. The cards didn't get the message.",B(("lunge",1,10),("pushup",1,10),("wsuper",1,10),("crunch",1,10)),rounds=8),
+]
 ids={x["id"] for x in X}; poses=json.load(open("App/Resources/poses.json"))
 for x in X:
     assert x["pose"] in poses,x; assert not x["low"] or x["low"] in ids,x
 for u in UP: assert u["ex"] in ids and u["to"] in ids
-for p in ph:
+for p in ph+[dict(workouts=extras)]:
     for wk in p["workouts"]:
         for i in wk["items"]: assert i["ex"] in ids,i
-json.dump(dict(exercises=X,phases=ph,upgrades=UP),open("App/Resources/program.json","w"),ensure_ascii=False,indent=1); print(len(X),"exercises")
+json.dump(dict(exercises=X,phases=ph,upgrades=UP,extras=extras),open("App/Resources/program.json","w"),ensure_ascii=False,separators=(",",":")); print(len(X),"exercises")

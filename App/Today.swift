@@ -4,6 +4,8 @@ struct TodayView: View {
     @Environment(Store.self) private var store
     @State private var settings = false
     @State private var scrolled = false
+    @State private var themes = false
+    @State private var compact = false       // iPhone SE size: keep the start button above the tab bar
     private var line: String {
         let h = Calendar.current.component(.hour, from: .now), d = Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0
         let key = store.trainedToday ? "done" : h < 11 ? "wake" : h < 15 ? "lunch" : h < 18 ? "move" : h < 21 ? "workout" : "evening"
@@ -29,29 +31,36 @@ struct TodayView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 24 } action: { _, now in scrolled = now }
             .defaultScrollAnchor(demoAnchor)
             .ignoresSafeArea(edges: .top).background(Theme.plum)
-            .toolbar { Button("Alarms and settings", systemImage: "alarm") { settings = true } }
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Themes", systemImage: "paintpalette") { themes = true }
+                    Button("Alarms and settings", systemImage: "alarm") { settings = true }
+                }
+            }
+            .sheet(isPresented: $themes) { NavigationStack { ThemeGallery().toolbar { Button("Done") { themes = false } } } }
+            .onGeometryChange(for: Bool.self) { $0.size.height < 720 } action: { compact = $0 }
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .sheet(isPresented: $settings) { SettingsView() }
             .onAppear { store.pinLesson() }
-            .task { if CommandLine.arguments.contains("-settings") { try? await Task.sleep(for: .seconds(1)); settings = true } }
+            .task { if CommandLine.arguments.contains("-settings") { try? await Task.sleep(for: .seconds(1)); settings = true }; if CommandLine.arguments.contains("-themes") { try? await Task.sleep(for: .seconds(1)); themes = true } }
         }
     }
     private var hero: some View {
         let w = store.nextWorkout, steps = store.steps(w)
         return VStack(alignment: .leading, spacing: 0) {
-            Text(line).font(.title2.weight(.bold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true).padding(.trailing, 56)
+            Text(line).font(.title2.weight(.bold)).foregroundStyle(Theme.onSky).fixedSize(horizontal: false, vertical: true).lineLimit(compact ? 2 : 4).padding(.trailing, 104)
             HeroStage(pose: store.library[w.items[0].ex]?.pose ?? "squat", progress: store.phaseProgress)
-                .containerRelativeFrame(.vertical) { h, _ in min(400, max(230, h * 0.40)) }.padding(.vertical, 14)
+                .containerRelativeFrame(.vertical) { h, _ in h < 720 ? max(150, h * 0.27) : min(400, h * 0.40) }.padding(.vertical, compact ? 6 : 14)
             VStack(alignment: .leading, spacing: 12) {
-                Text(w.name).font(.system(size: 44, weight: .black).width(.expanded)).foregroundStyle(Theme.cream).lineLimit(2).minimumScaleFactor(0.55).fixedSize(horizontal: false, vertical: true)
-                Text(store.trainedToday ? "Already trained today. Rest is part of the plan." : w.blurb).foregroundStyle(Theme.cream.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                Text(w.name).font(.system(size: compact ? 32 : 44, weight: .black).width(.expanded)).foregroundStyle(Theme.cream).lineLimit(2).minimumScaleFactor(0.55).fixedSize(horizontal: false, vertical: true)
+                Text(store.trainedToday ? "Already trained today. Rest is part of the plan." : w.blurb).foregroundStyle(Theme.cream.opacity(0.85)).lineLimit(compact ? 1 : 4).fixedSize(horizontal: false, vertical: true)
                 LengthPicker()
                 Button { store.playing = w } label: { Label("\(store.trainedToday ? "Go again" : w.format == .boss ? "Fight" : "Start"), \(Engine.minutes(steps)) min", systemImage: w.format.icon) }.buttonStyle(BigButton())
             }
         }
         .padding(.horizontal, 20).padding(.top, 64).padding(.bottom, 26)
         .background {
-            SkyView(fades: true).overlay { LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: Theme.plum.opacity(0.72), location: 0.60), .init(color: Theme.plum, location: 0.88)], startPoint: .top, endPoint: .bottom) }
+            ZStack { SkyView(sky: Sky.at(), fades: true); SceneryView(palette: Theme.p) }.overlay { LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: Theme.plum.opacity(0.72), location: 0.60), .init(color: Theme.plum, location: 0.88)], startPoint: .top, endPoint: .bottom) }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
@@ -106,6 +115,15 @@ struct TrainView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(store.program.phases.enumerated()), id: \.element.id) { i, p in phase(i, p) }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Side quests").font(.loud(.title3)).foregroundStyle(Theme.cream)
+                        Text("Short extras for odd moments. They earn aura and never touch your main plan.").foregroundStyle(Theme.muted)
+                        ForEach(store.program.extras) { w in
+                            NavigationLink { WorkoutDetail(workout: w) } label: {
+                                HStack { Image(systemName: w.format.icon).frame(width: 28).foregroundStyle(Theme.coral); Text(w.name).foregroundStyle(Theme.cream); Spacer(); Text("\(Engine.minutes(store.steps(w))) min").foregroundStyle(Theme.muted) }.frame(minHeight: 44)
+                            }.buttonStyle(.plain)
+                        }
+                    }.panel()
                     NavigationLink { MovesView() } label: { Label("All \(store.program.exercises.count) moves", systemImage: "figure.strengthtraining.functional").font(.headline).panel() }.buttonStyle(.plain)
                 }.padding(18)
             }.screen("Train")
@@ -135,7 +153,7 @@ struct TrainView: View {
                 }.buttonStyle(.plain)
             }
         }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background { if now { SkyView().overlay(Theme.plum.opacity(0.52)) } else { Theme.card.opacity(0.55) } }.clipShape(.rect(cornerRadius: 28))
+            .background { if now { SkyView(sky: Sky.at()).overlay(Theme.plum.opacity(0.52)) } else { Theme.card.opacity(0.55) } }.clipShape(.rect(cornerRadius: 28))
     }
 }
 struct WorkoutDetail: View {
@@ -145,7 +163,7 @@ struct WorkoutDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(workout.blurb).foregroundStyle(Theme.muted)
-                LengthPicker()
+                if !store.program.extras.contains(workout) { LengthPicker() }
                 Button("Start, about \(Engine.minutes(store.steps(workout))) min") { store.playing = workout }.buttonStyle(BigButton())
                 ForEach(Array(workout.items.enumerated()), id: \.offset) { _, i in if let e = store.library[i.ex] { NavigationLink { MoveDetail(move: e) } label: { MoveRow(move: e) }.buttonStyle(.plain) } }
             }.padding(18)

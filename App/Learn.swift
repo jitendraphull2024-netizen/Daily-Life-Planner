@@ -14,11 +14,26 @@ enum FeedLoader {
     static var file: URL { URL.applicationSupportDirectory.appending(path: "GlowUp/feed.json") }
     static func cached() -> Feed { (try? JSONDecoder().decode(Feed.self, from: Data(contentsOf: file))) ?? Feed() }
 
+    /// No cache and no cookies, so nothing piles up on the phone.
+    private static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.urlCache = nil; c.httpCookieStorage = nil; c.waitsForConnectivity = false
+        c.timeoutIntervalForRequest = 8; c.timeoutIntervalForResource = 10
+        c.httpAdditionalHeaders = ["User-Agent": "GlowUp/2.0 (personal app)"]
+        return URLSession(configuration: c)
+    }()
     static func get(_ url: URL) async -> Data? {
-        var r = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
-        r.setValue("GlowUp/1.0 (personal app)", forHTTPHeaderField: "User-Agent")
-        guard let (d, resp) = try? await URLSession.shared.data(for: r), (resp as? HTTPURLResponse)?.statusCode == 200, d.count < 3_000_000 else { return nil }
+        guard let (d, resp) = try? await session.data(from: url), (resp as? HTTPURLResponse)?.statusCode == 200, d.count < 3_000_000 else { return nil }
         return d
+    }
+    enum Pack { case file(Data, String?), unchanged, missing; var reached: Bool { if case .missing = self { false } else { true } } }
+    /// Asks only for a newer pack; if yours is current, the answer is a few bytes.
+    static func contentPack(_ address: String) async -> Pack {
+        guard let url = URL(string: address), url.scheme == "https" else { return .missing }
+        var q = URLRequest(url: url)
+        if let tag = UserDefaults.standard.string(forKey: "contentTag") { q.setValue(tag, forHTTPHeaderField: "If-None-Match") }
+        guard let (d, resp) = try? await session.data(for: q), let h = resp as? HTTPURLResponse else { return .missing }
+        return h.statusCode == 200 ? .file(d, h.value(forHTTPHeaderField: "ETag")) : h.statusCode == 304 ? .unchanged : .missing
     }
     static func bookURL(year: Int, sorted: Bool) -> URL {
         var c = URLComponents(string: "https://openlibrary.org/search.json")!
@@ -34,10 +49,7 @@ enum FeedLoader {
             for (topic, u) in sources { g.addTask { await get(URL(string: u)!).map { RSS.parse($0, topic: topic) } ?? [] } }
             return await g.reduce(into: [[Headline]]()) { if !$1.isEmpty { $0.append($1) } }
         }
-        async let books: [Book] = {
-            if let d = await get(bookURL(year: year, sorted: true)) { let b = parseBooks(d); if !b.isEmpty { return b } }
-            return await get(bookURL(year: year, sorted: false)).map(parseBooks) ?? []
-        }()
+        async let books: [Book] = get(bookURL(year: year, sorted: true)).map(parseBooks) ?? []
         let (l, b) = await (lists, books)
         var f = old
         if !l.isEmpty {
@@ -127,7 +139,7 @@ struct LessonCard: View {
                 .foregroundStyle(Theme.plum).padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.mango, in: .rect(cornerRadius: 16))
             Text("From \(lesson.source), \(lesson.author)").font(.subheadline).foregroundStyle(Theme.plum.opacity(0.75))
             if daily {
-                if done { Label("Done. You're a little sharper than yesterday.", systemImage: "checkmark.seal.fill").foregroundStyle(Color(red: 0.02, green: 0.42, blue: 0.29)) }
+                if done { Label("Done. You're a little sharper than yesterday.", systemImage: "checkmark.seal.fill").foregroundStyle(Theme.p.light ? Color(red: 0.55, green: 0.92, blue: 0.76) : Color(red: 0.02, green: 0.42, blue: 0.29)) }
                 else {
                     if promised { Button("I did it") { withAnimation { store.completeLesson() } }.buttonStyle(BigButton(fill: Theme.mint)) }
                     else { Button("Start, about 5 minutes") { open = true }.buttonStyle(BigButton()) }
@@ -136,7 +148,7 @@ struct LessonCard: View {
             }
             if !daily || done {
                 Text(lesson.example).foregroundStyle(Theme.plum)
-                Text(lesson.reflect).font(.headline).foregroundStyle(Color(red: 0.72, green: 0.16, blue: 0.12))
+                Text(lesson.reflect).font(.headline).foregroundStyle(Theme.p.light ? Color(red: 1, green: 0.72, blue: 0.58) : Color(red: 0.72, green: 0.16, blue: 0.12))
                 if let n = store.state.notes[lesson.id], !n.isEmpty { Text("You wrote: \(n)").foregroundStyle(Theme.plum.opacity(0.75)) }
             }
             HStack {
@@ -197,7 +209,7 @@ struct FreshView: View {
         VStack(alignment: .leading, spacing: 14) {
             Button { Task { await store.getFresh() } } label: { if store.loadingFeed { ProgressView().tint(Theme.plum) } else { Label("Get fresh content", systemImage: "arrow.clockwise") } }
                 .buttonStyle(BigButton()).disabled(store.loadingFeed)
-            Text(store.feedStatus.isEmpty ? (store.feed.updated.map { "Last updated \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "Needs internet once. After that you can read the list offline.") : store.feedStatus).font(.subheadline).foregroundStyle(Theme.muted)
+            Text(store.feedStatus.isEmpty ? (store.feed.updated.map { "Last updated \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "Goes online only when you press this. Everything it brings stays readable offline.") : store.feedStatus).font(.subheadline).foregroundStyle(Theme.muted)
             if !store.feed.headlines.isEmpty {
                 Text("New research").font(.loud(.title3)).foregroundStyle(Theme.cream)
                 ForEach(store.feed.headlines) { h in if let u = URL(string: h.link) { Link(destination: u) { row(h.title, h.topic + (h.date.map { ", " + $0.formatted(.dateTime.day().month()) } ?? "")) } } }

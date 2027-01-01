@@ -1,13 +1,17 @@
 name: Build
 on:
-  push: { branches: [main], paths-ignore: ["**.md"] }
+  push: { branches: [main], paths-ignore: ["**.md", "upload-ftp.sh"] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: build, cancel-in-progress: true }
 jobs:
   ios:
-    runs-on: macos-26-intel   # Apple silicon runners have long queues; Intel builds the same app
+    runs-on: xcode-27      # needed for the iOS 27 extra-large widget; the app still runs on iOS 26
     timeout-minutes: 45
+    env:
+      VERSION: 2.0.${{ github.run_number }}
+      BUILD: ${{ github.run_number }}
+      BASE: https://raw.githubusercontent.com/${{ github.repository }}/glowup-output
     steps:
       - uses: actions/checkout@v4
       - name: Generate project
@@ -17,57 +21,68 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
           unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
           "$(find /tmp/xcodegen -name xcodegen -type f -perm -u+x | head -1)" generate
-      - name: Build unsigned IPA
+      - name: Build the app
         run: |
           set -o pipefail
-          xcodebuild -project GlowUp.xcodeproj -scheme GlowUp -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > out/build.log 2>&1 || { grep -E "error:|warning: unre" out/build.log | sort -u > out/errors.txt; tail -40 out/build.log; exit 1; }
-          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/GlowUp.app Payload/ && true
+          xcodebuild -project GlowUp.xcodeproj -scheme GlowUp -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$BUILD CODE_SIGNING_ALLOWED=NO build > out/build.log 2>&1 || { grep -E "error:" out/build.log | sort -u > out/errors.txt; tail -40 out/build.log; exit 1; }
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/GlowUp.app Payload/
           # Ad-hoc signature that only carries the entitlements. SideStore reads them and re-signs with your Apple Account.
           codesign -f -s - --entitlements Widget/GlowUpWidget.entitlements Payload/GlowUp.app/PlugIns/GlowUpWidget.appex
           codesign -f -s - --entitlements App/GlowUp.entitlements Payload/GlowUp.app
-          codesign -d --entitlements - Payload/GlowUp.app
           zip -qry out/GlowUp.ipa Payload
+          { du -sh Payload/GlowUp.app; find Payload/GlowUp.app -type f -size +20k -exec ls -la {} +; for f in Payload/GlowUp.app/*.caf; do afinfo "$f" | grep -E "File:|Data format|duration"; done; } > out/size.txt
       - name: Test and take screenshots
         run: |
           set -o pipefail
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']; p=[(x['name'],x['udid']) for k in sorted(d) if 'iOS-2' in k for x in d[k] if x['name'].startswith('iPhone') and 'Duo' not in x['name']]
+          print(next((u for n,u in p if n=='iPhone 18 Pro'),p[-1][1]))")
           xcodebuild -project GlowUp.xcodeproj -scheme GlowUp -destination "id=$ID" -derivedDataPath build CODE_SIGN_IDENTITY=- test > out/test.log 2>&1 || { grep -E "error:|failed" out/test.log | sort -u > out/errors.txt; cat out/errors.txt; exit 1; }
           grep -E "Test Case.*(passed|failed)|Executed" out/test.log > out/tests.txt
           xcrun simctl boot "$ID" 2>/dev/null || true; xcrun simctl bootstatus "$ID"
-          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/GlowUp.app
-          shot() { n=$1; shift; xcrun simctl launch --terminate-running-process "$ID" org.gnugroup.glowup "$@" >/dev/null; sleep 6; xcrun simctl io "$ID" screenshot "out/$n.png"; for w in 10 25; do [ $(stat -f%z "out/$n.png") -gt 150000 ] && break; echo "$n blank, waiting $w s more" | tee -a out/slow.txt; sleep $w; xcrun simctl io "$ID" screenshot "out/$n.png"; done; }
-          shot 0-onboarding
-          for t in today train fuel learn me; do shot "1-$t" -demo -tab $t -hour 17; done
-          shot 1-today-morning -demo -tab today -hour 7
-          shot 1-today-noon -demo -tab today -hour 12
-          shot 1-today-night -demo -tab today -hour 22
-          shot 1-today-lower -demo -tab today -bottom
-          shot 1-me-lower -demo -tab me -bottom
-          shot 2-player -demo -player
-          shot 2-finish -demo -finish
-          shot 3-lesson -demo -tab learn -lesson
+          install() { xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/GlowUp.app; }
+          WAIT=5
+          shot() { n=$1; shift; xcrun simctl launch --terminate-running-process "$ID" org.gnugroup.glowup "$@" >/dev/null; sleep $WAIT; xcrun simctl io "$ID" screenshot "out/$n.png"; for w in 10 25; do [ $(stat -f%z "out/$n.png") -gt 120000 ] && break; echo "$n blank, waiting $w s more" | tee -a out/slow.txt; sleep $w; xcrun simctl io "$ID" screenshot "out/$n.png"; done; }
+          install; shot 0-onboarding; sleep 20
+          shot 1-today -demo -tab today -hour 17
+          shot t-stealth -demo -tab today -hour 21 -theme stealth
+          shot t-monsoon -demo -tab today -hour 10 -theme monsoon
+          shot t-holi -demo -tab today -hour 17 -theme holi
+          shot t-ladakh -demo -tab today -hour 7 -theme ladakh
+          shot t-chalk -demo -tab today -hour 10 -theme chalk
+          shot 1-train -demo -tab train -hour 17 -theme holi
+          shot 1-train-lower -demo -tab train -hour 17 -bottom
+          shot 1-fuel -demo -tab fuel -hour 10 -theme monsoon
+          shot 1-learn -demo -tab learn -hour 7 -theme ladakh
+          shot 1-learn-chalk -demo -tab learn -hour 10 -theme chalk
+          shot 1-me -demo -tab me -hour 21 -theme stealth
+          shot 2-player -demo -player -theme monsoon
+          shot 2-player-chalk -demo -player -theme chalk
+          shot 2-finish -demo -finish -theme holi
+          WAIT=12
           shot 3-settings -demo -tab today -settings
-          # Smallest supported iPhone
-          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS-26' in r['identifier']][-1])")
-          if SE=$(xcrun simctl create small "iPhone SE (3rd generation)" "$RT"); then
-            xcrun simctl shutdown "$ID"; ID=$SE; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
-            xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/GlowUp.app
-            shot 9-small-onboarding; shot 9-small-today -demo -tab today -hour 17; shot 9-small-player -demo -player; shot 9-small-lesson -demo -tab learn -lesson
-          fi
-      - name: Check the live sources behind Get fresh content
+          shot 3-themes -demo -tab today -themes -hour 17
+          shot 3-widget-large -demo -widgets -hour 17
+          shot 3-widget-xl -demo -widgets -xl -hour 17
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS-2' in r['identifier']][0])")
+          for m in "iPhone SE (3rd generation)" "iPhone 13 mini" "iPhone 17e"; do
+            if SE=$(xcrun simctl create small "$m" "$RT" 2>/dev/null); then
+              echo "small phone: $m" >> out/versions.txt; xcrun simctl shutdown "$ID"; ID=$SE; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"; install
+              shot 9-small-today -demo -tab today -hour 17; shot 9-small-player -demo -player; break
+            fi
+          done
+      - name: Write the SideStore source
+        run: |
+          cp App/Assets.xcassets/AppIcon.appiconset/icon.png out/icon.png
+          python3 tools/make_source.py out/GlowUp.ipa "$BASE" "$VERSION" "$BUILD" out/apps.json
+      - name: Publish
         if: always()
         run: |
-          Y=$(date +%Y)
-          {
-            for f in health_medicine/fitness health_medicine/nutrition mind_brain/psychology; do echo "$f: $(curl -s -m 20 -A 'GlowUp/1.0 (personal app)' "https://www.sciencedaily.com/rss/$f.xml" | grep -c '<item>') items"; done
-            curl -sG -m 30 -A 'GlowUp/1.0 (personal app)' https://openlibrary.org/search.json --data-urlencode "q=subject:\"self-help\" first_publish_year:[$((Y-1)) TO $Y] language:eng" --data-urlencode fields=key,title,author_name,first_publish_year --data-urlencode limit=20 --data-urlencode sort=readinglog \
-              | python3 -c "import json,sys;d=json.load(sys.stdin)['docs'];print('books:',len(d));[print(' ',b['title'],'/',(b.get('author_name') or ['?'])[0],b.get('first_publish_year')) for b in d]"
-          } > out/feeds.txt 2>&1 || true
-          cat out/feeds.txt
-      - name: Publish results to the glowup-output branch
-        if: always()
-        run: |
-          rm -f out/test.log; cd out && git init -q -b glowup-output && git add -A
+          # A failed build goes to its own branch, so the phone always sees the last good one.
+          B=glowup-output; [ "${{ job.status }}" = success ] || B=glowup-failed
+          rm -f out/test.log; [ "$B" = glowup-output ] && rm -f out/build.log
+          cd out && git init -q -b $B && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Results for ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" glowup-output
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" $B

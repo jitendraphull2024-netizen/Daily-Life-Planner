@@ -24,7 +24,7 @@ struct Workout: Codable, Identifiable, Hashable {
 struct Phase: Codable, Identifiable { let id, name, tag: String; let weeks: Int; let db: Bool; let goal: String; let workouts: [Workout] }
 /// Swaps a move for a better one once the person owns the equipment. Only used from the V-taper phase on.
 struct Upgrade: Codable { let ex, to, needs: String; let amount: Int }
-struct Program: Codable { let exercises: [Exercise]; let phases: [Phase]; let upgrades: [Upgrade] }
+struct Program: Codable { let exercises: [Exercise]; let phases: [Phase]; let upgrades: [Upgrade]; let extras: [Workout] }
 
 // MARK: Updatable content
 
@@ -137,6 +137,7 @@ struct AppState: Codable {
     var learned: Set<String> = []
     var saved: Set<String> = []
     var notes: [String: String] = [:]
+    var theme = "sunset"
     var length = 0              // minutes the person has today; 0 = as planned
 
     /// Fills in anything an older version didn't save yet, so updating the app never loses history.

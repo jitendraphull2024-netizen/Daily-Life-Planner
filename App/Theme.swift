@@ -1,16 +1,23 @@
 import SwiftUI
 
+/// Colours come from the chosen palette. Any view that reads one redraws when the theme changes.
 enum Theme {
-    static let mango = Color(red: 1, green: 0.69, blue: 0)
-    static let coral = Color(red: 1, green: 0.42, blue: 0.30)
-    static let cream = Color(red: 1, green: 0.95, blue: 0.86)
-    static let muted = Color(red: 0.79, green: 0.70, blue: 0.80)
-    static let mint = Color(red: 0.45, green: 0.88, blue: 0.70)
-    static let plum = Color(red: 0.13, green: 0.07, blue: 0.15)
-    static let card = Color(red: 0.22, green: 0.13, blue: 0.25)
-    static let line = Color(red: 0.36, green: 0.24, blue: 0.40)
+    static var p: Palette { ThemeBox.shared.palette }
+    static var mango: Color { p.mango }
+    static var coral: Color { p.coral }
+    static var cream: Color { p.cream }
+    static var muted: Color { p.muted }
+    static var mint: Color { p.mint }
+    static var plum: Color { p.plum }
+    static var card: Color { p.card }
+    static var line: Color { p.line }
+    static var onSky: Color { p.onSky }
+    static var night: Color { p.night }
+    static let stageText = Color(red: 1, green: 0.96, blue: 0.90)
     static let sea = Color(red: 0.05, green: 0.20, blue: 0.29)
     static var backdrop: some View { Backdrop() }
+    /// Full speed is 30 frames a second, half that in Low Power Mode.
+    static var frame: Double { ProcessInfo.processInfo.isLowPowerModeEnabled ? 1 / 15 : 1 / 30 }
 }
 extension Font {
     static func loud(_ s: Font.TextStyle) -> Font { .system(s, weight: .black).width(.expanded) }
@@ -36,17 +43,6 @@ struct Chip: View {
     }
 }
 
-/// The app's signature: a V that fills from the point up as the phase progresses.
-struct VShape: Shape {
-    func path(in r: CGRect) -> Path {
-        Path { p in
-            let w = r.width, h = r.height
-            p.move(to: .init(x: r.minX, y: r.minY)); p.addLine(to: .init(x: r.minX + w * 0.28, y: r.minY))
-            p.addLine(to: .init(x: r.midX, y: r.minY + h * 0.52)); p.addLine(to: .init(x: r.maxX - w * 0.28, y: r.minY))
-            p.addLine(to: .init(x: r.maxX, y: r.minY)); p.addLine(to: .init(x: r.midX, y: r.maxY)); p.closeSubpath()
-        }
-    }
-}
 struct VMeter: View {
     let progress: Double
     var body: some View {
@@ -71,16 +67,27 @@ private struct P2 { var x, y: Double }
 struct FigureView: View {
     static let poses: [String: Pose] = Store.bundled("poses", [String: Pose].self)
     let pose: String
-    var weights = 0
     var paused = false
     var outlined = false       // sticker outline, for bright backgrounds
+    var onStage = false        // the workout screen is dark in every theme
+    var restsAfter: Double? = nil   // stop moving after this many seconds; a tap plays it again
+    @State private var resting = false
+    @State private var plays = 0
     var still = false          // list thumbnails: draw once instead of animating dozens of rows
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    init(pose: String, paused: Bool = false, outlined: Bool = false, onStage: Bool = false, restsAfter: Double? = nil, still: Bool = false) {
+        self.pose = pose; self.paused = paused; self.outlined = outlined; self.onStage = onStage; self.restsAfter = restsAfter; self.still = still
+    }
     var body: some View {
+        let _ = Theme.p.id     // redraw on a theme change, even when nothing moves
         Group {
-            if still { canvas(at: nil) } else { TimelineView(.animation(minimumInterval: 1 / 40, paused: paused)) { t in canvas(at: t.date.timeIntervalSinceReferenceDate) } }
-        }.accessibilityHidden(true)
+            if still { canvas(at: nil) } else { TimelineView(.animation(minimumInterval: Theme.frame, paused: paused || resting)) { t in canvas(at: t.date.timeIntervalSinceReferenceDate) } }
+        }
+        .contentShape(.rect)
+        .onTapGesture { if resting { resting = false; plays += 1 } }.allowsHitTesting(restsAfter != nil)
+        .task(id: plays) { if let restsAfter { try? await Task.sleep(for: .seconds(restsAfter)); if !Task.isCancelled { resting = true } } }
+        .accessibilityHidden(true)
     }
     private func canvas(at time: Double?) -> some View {
         Canvas { ctx, size in
@@ -101,7 +108,8 @@ struct FigureView: View {
 
     private func draw(_ p: Pose, _ ctx: inout GraphicsContext, _ size: CGSize, _ time: Double, outline: Bool = false) {
         let extra = outline ? 3.4 : 0.0
-        func ink(_ c: Color) -> Color { outline ? Theme.plum : c }
+        func ink(_ c: Color) -> Color { outline ? (onStage ? Theme.night : Theme.plum) : c }
+        let skin = onStage ? Theme.stageText : Theme.cream
         let f = keyframe(p, time), W = Double(size.width), H = Double(size.height), s = min(W / 100, H / 96)
         let ox = (W - 100 * s) / 2, oy = (H - 96 * s) / 2 + 4 * s
         func pt(_ x: Double, _ y: Double) -> CGPoint { .init(x: ox + x * s, y: oy + y * s) }
@@ -122,7 +130,7 @@ struct FigureView: View {
 
         let r = f[2] * .pi / 180, hip = P2(x: f[0], y: f[1]), sh = P2(x: f[0] + 25 * sin(r), y: f[1] + 25 * cos(r))
         let front = p.view == "front", sw = front ? 8.0 : 0, hw = front ? 4.0 : 0
-        let far = front ? Theme.mango : Color(red: 0.62, green: 0.36, blue: 0.42)
+        let far = front ? Theme.mango : Theme.coral.mix(with: Theme.night, by: 0.45)
         var hands: [P2] = []
         func side(_ i: Int) {
             let sg = i == 0 ? -1.0 : 1.0, col = i == 0 ? far : Theme.mango, o = i * 2
@@ -138,17 +146,17 @@ struct FigureView: View {
             let shape = Path { q in
                 q.move(to: pt(sh.x - 9, sh.y - 1)); q.addLine(to: pt(sh.x + 9, sh.y - 1)); q.addLine(to: pt(hip.x + 5, hip.y + 1)); q.addLine(to: pt(hip.x - 5, hip.y + 1)); q.closeSubpath()
             }
-            ctx.fill(shape, with: .color(ink(Theme.cream))); ctx.stroke(shape, with: .color(ink(Theme.cream)), style: .init(lineWidth: (3 + extra) * s, lineJoin: .round))
-        } else { limb(hip, neck, sh, Theme.cream, 8) }
+            ctx.fill(shape, with: .color(ink(skin))); ctx.stroke(shape, with: .color(ink(skin)), style: .init(lineWidth: (3 + extra) * s, lineJoin: .round))
+        } else { limb(hip, neck, sh, skin, 8) }
         let c = pt(f[0] + 34.5 * sin(r), f[1] + 34.5 * cos(r)), hr = (5.6 + extra / 2) * s
-        ctx.fill(Path(ellipseIn: CGRect(x: c.x - hr, y: c.y - hr, width: hr * 2, height: hr * 2)), with: .color(ink(Theme.cream)))
+        ctx.fill(Path(ellipseIn: CGRect(x: c.x - hr, y: c.y - hr, width: hr * 2, height: hr * 2)), with: .color(ink(skin)))
         side(1)
         guard !outline else { return }
-        let show = max(p.db, weights) == 0 ? [] : (p.db == 2 ? hands : [hands[1]])
+        let show = p.db == 0 ? [] : (p.db == 2 ? hands : [hands[1]])
         for h in show {
             let q = pt(h.x, h.y)
             ctx.fill(Path(roundedRect: CGRect(x: q.x - 6 * s, y: q.y - 1.2 * s, width: 12 * s, height: 2.4 * s), cornerRadius: s), with: .color(Theme.muted))
-            for d in [-6.0, 3.0] { ctx.fill(Path(roundedRect: CGRect(x: q.x + d * s, y: q.y - 3.6 * s, width: 3 * s, height: 7.2 * s), cornerRadius: s), with: .color(.white)) }
+            for d in [-6.0, 3.0] { ctx.fill(Path(roundedRect: CGRect(x: q.x + d * s, y: q.y - 3.6 * s, width: 3 * s, height: 7.2 * s), cornerRadius: s), with: .color(Theme.p.light && !onStage ? Theme.cream : .white)) }
         }
     }
 }

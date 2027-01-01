@@ -2,21 +2,12 @@ import SwiftUI
 
 // MARK: Sky. The one place the app spends its colour: it follows the real time of day.
 
-struct Sky: Equatable {
-    let top, mid, low: Color
-    static func at(_ date: Date = .now) -> Sky {
-        if let i = CommandLine.arguments.firstIndex(of: "-hour"), CommandLine.arguments.count > i + 1, let h = Int(CommandLine.arguments[i + 1]) { return at(hour: h) }
-        return at(hour: Calendar.current.component(.hour, from: date))
+extension Sky {
+    static var hour: Int {
+        if let i = CommandLine.arguments.firstIndex(of: "-hour"), CommandLine.arguments.count > i + 1, let h = Int(CommandLine.arguments[i + 1]) { return h }
+        return Calendar.current.component(.hour, from: .now)
     }
-    static func at(hour: Int) -> Sky {
-        switch hour {
-        case 5..<9: Sky(top: c(0x37204F), mid: c(0xB8456B), low: c(0xFFB46B))
-        case 9..<16: Sky(top: c(0x173463), mid: c(0x2F6E9E), low: c(0xF2C36B))
-        case 16..<19: Sky(top: c(0x43173F), mid: c(0xD14B3C), low: c(0xFFA31A))
-        default: Sky(top: c(0x110D2C), mid: c(0x35205F), low: c(0x8A4480))
-        }
-    }
-    private static func c(_ h: UInt32) -> Color { Color(red: Double(h >> 16 & 255) / 255, green: Double(h >> 8 & 255) / 255, blue: Double(h & 255) / 255) }
+    static func at() -> Sky { Theme.p.sky(hour: hour) }
 }
 
 struct SkyView: View {
@@ -36,7 +27,7 @@ struct Backdrop: View {
     var body: some View {
         ZStack(alignment: .top) {
             Theme.plum
-            SkyView().frame(height: 380).mask(LinearGradient(colors: [.black.opacity(0.75), .clear], startPoint: .top, endPoint: .bottom))
+            SkyView(sky: Sky.at()).frame(height: 380).mask(LinearGradient(colors: [.black.opacity(0.75), .clear], startPoint: .top, endPoint: .bottom))
         }.ignoresSafeArea()
     }
 }
@@ -50,13 +41,9 @@ struct HeroStage: View {
         GeometryReader { g in
             let w = min(g.size.width * 0.94, g.size.height * 1.12)
             ZStack(alignment: .bottom) {
-                ZStack(alignment: .bottom) {
-                    VShape().fill(.white.opacity(0.16))
-                    LinearGradient(colors: [Theme.cream, Theme.mango, Theme.coral], startPoint: .top, endPoint: .bottom)
-                        .mask(alignment: .bottom) { Rectangle().frame(height: g.size.height * 0.92 * max(0.05, progress)) }
-                        .mask(VShape())
-                }.frame(width: w, height: g.size.height * 0.92)
-                FigureView(pose: pose, outlined: true).frame(height: g.size.height * 0.8)
+                FilledV(palette: Theme.p, progress: progress).frame(width: w, height: g.size.height * 0.92)
+                    .visualEffect { c, p in c.offset(y: max(0, -p.frame(in: .scrollView).minY) * 0.18) }     // drifts behind the trainer as you scroll
+                FigureView(pose: pose, outlined: true, restsAfter: 12).frame(height: g.size.height * 0.8)
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Phase progress").accessibilityValue("\(Int(progress * 100)) percent")
@@ -189,8 +176,9 @@ let demoAnchor: UnitPoint = CommandLine.arguments.contains("-bottom") ? .bottom 
 struct VBurst: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var start = Date.now
+    @State private var over = false
     var body: some View {
-        if !still {
+        if !still, !over {
             TimelineView(.animation) { t in
                 Canvas { ctx, size in
                     let e = t.date.timeIntervalSince(start)
@@ -203,7 +191,7 @@ struct VBurst: View {
                         c.fill(VShape().path(in: CGRect(x: -s / 2, y: -s / 2, width: s, height: s)), with: .color([Theme.mango, Theme.coral, Theme.cream, Theme.mint][i % 4]))
                     }
                 }
-            }.allowsHitTesting(false).ignoresSafeArea().accessibilityHidden(true)
+            }.allowsHitTesting(false).ignoresSafeArea().accessibilityHidden(true).task { try? await Task.sleep(for: .seconds(3.3)); over = true }
         }
     }
 }
