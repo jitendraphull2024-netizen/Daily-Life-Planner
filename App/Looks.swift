@@ -10,20 +10,53 @@ struct SceneryView: View {
             func line(_ x: Double, _ y: Double, _ x2: Double, _ y2: Double, _ o: Double, _ w: Double = 1) { ctx.stroke(Path { $0.move(to: .init(x: x, y: y)); $0.addLine(to: .init(x: x2, y: y2)) }, with: .color(palette.onSky.opacity(o)), lineWidth: w) }
             func dot(_ x: Double, _ y: Double, _ d: Double, _ c: Color) { ctx.fill(Path(ellipseIn: .init(x: x, y: y, width: d, height: d)), with: .color(c)) }
             switch palette.scenery {
-            case .stars: if hour < 6 || hour >= 19 { for _ in 0..<70 { dot(rnd(0, W), rnd(0, H * 0.5), rnd(1, 2.6), palette.onSky.opacity(rnd(0.25, 0.9))) } }
-                else { let d = W * 0.9, sun = CGRect(x: (W - d) / 2, y: H * 0.16, width: d, height: d); ctx.fill(Path(ellipseIn: sun), with: .radialGradient(Gradient(colors: [palette.onSky.opacity(0.22), .clear]), center: .init(x: sun.midX, y: sun.midY), startRadius: 0, endRadius: d / 2)) }
-            case .rain: for _ in 0..<120 { let x = rnd(0, W * 1.1), y = rnd(0, H * 0.62), l = rnd(12, 34); line(x, y, x - l * 0.22, y + l, rnd(0.08, 0.34), rnd(0.7, 1.5)) }
-            case .powder: for i in 0..<46 { let d = rnd(4, 70); dot(rnd(-20, W), rnd(0, H * 0.58), d, [palette.mango, palette.coral, palette.mint, Color.yellow][i % 4].opacity(d > 30 ? 0.10 : rnd(0.25, 0.7))) }
-            case .peaks: for (base, rise, o) in [(0.50, 0.22, 0.30), (0.58, 0.16, 0.55)] {
-                let n = 7; var pts: [CGPoint] = (0...n).map { i in .init(x: W * Double(i) / Double(n), y: H * (base - (i % 2 == 0 ? rnd(0, rise * 0.35) : rnd(rise * 0.55, rise)))) }
-                pts += [.init(x: W, y: H), .init(x: 0, y: H)]
-                ctx.fill(Path { $0.addLines(pts); $0.closeSubpath() }, with: .linearGradient(Gradient(colors: [palette.night.opacity(o), palette.night.opacity(0)]), startPoint: .init(x: 0, y: H * (base - rise)), endPoint: .init(x: 0, y: H * 0.72))) }
-            case .grid: let y0 = H * 0.36
-                for i in -9...9 { line(W / 2 + Double(i) * W * 0.045, y0, W / 2 + Double(i) * W * 0.34, H * 0.72, 0.16) }
-                for i in 0..<9 { let y = y0 + H * 0.36 * pow(Double(i) / 8, 1.8); line(0, y, W, y, 0.05 + 0.02 * Double(i)) }
-            case .track: for i in 0..<7 { let g = Double(i) * 24; ctx.stroke(Path(ellipseIn: .init(x: -W * 0.25 + g, y: H * 0.10 + g, width: W * 1.5 - 2 * g, height: H * 0.62 - 2 * g)), with: .color(.white.opacity(0.65)), lineWidth: 2.5) }
+            case .stars: stars(ctx, W, H, rnd, dot)
+            case .rain:
+                for _ in 0..<120 {
+                    let x = rnd(0, W * 1.1), y = rnd(0, H * 0.62), l = rnd(12, 34)
+                    line(x, y, x - l * 0.22, y + l, rnd(0.08, 0.34), rnd(0.7, 1.5))
+                }
+            case .powder:
+                let inks: [Color] = [palette.mango, palette.coral, palette.mint, .yellow]
+                for i in 0..<46 {
+                    let d = rnd(4, 70), x = rnd(-20, W), y = rnd(0, H * 0.58)
+                    let o: Double = d > 30 ? 0.10 : rnd(0.25, 0.7)
+                    dot(x, y, d, inks[i % 4].opacity(o))
+                }
+            case .peaks:
+                ridge(ctx, W, H, base: 0.50, rise: 0.22, opacity: 0.30, rnd)
+                ridge(ctx, W, H, base: 0.58, rise: 0.16, opacity: 0.55, rnd)
+            case .grid:
+                let y0 = H * 0.36
+                for i in -9...9 { let k = Double(i); line(W / 2 + k * W * 0.045, y0, W / 2 + k * W * 0.34, H * 0.72, 0.16) }
+                for i in 0..<9 { let k = Double(i), y = y0 + H * 0.36 * pow(k / 8, 1.8); line(0, y, W, y, 0.05 + 0.02 * k) }
+            case .track:
+                for i in 0..<7 {
+                    let g = Double(i) * 24, lane = CGRect(x: -W * 0.25 + g, y: H * 0.10 + g, width: W * 1.5 - 2 * g, height: H * 0.62 - 2 * g)
+                    ctx.stroke(Path(ellipseIn: lane), with: .color(.white.opacity(0.65)), lineWidth: 2.5)
+                }
             }
         }.allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private func stars(_ ctx: GraphicsContext, _ W: Double, _ H: Double, _ rnd: (Double, Double) -> Double, _ dot: (Double, Double, Double, Color) -> Void) {
+        if hour < 6 || hour >= 19 {
+            for _ in 0..<70 { let x = rnd(0, W), y = rnd(0, H * 0.5), d = rnd(1, 2.6), o = rnd(0.25, 0.9); dot(x, y, d, palette.onSky.opacity(o)) }
+        } else {
+            let d = W * 0.9, sun = CGRect(x: (W - d) / 2, y: H * 0.16, width: d, height: d)
+            let glow = Gradient(colors: [palette.onSky.opacity(0.22), palette.onSky.opacity(0)])
+            ctx.fill(Path(ellipseIn: sun), with: .radialGradient(glow, center: CGPoint(x: sun.midX, y: sun.midY), startRadius: 0, endRadius: d / 2))
+        }
+    }
+    private func ridge(_ ctx: GraphicsContext, _ W: Double, _ H: Double, base: Double, rise: Double, opacity: Double, _ rnd: (Double, Double) -> Double) {
+        var pts: [CGPoint] = []
+        for i in 0...7 {
+            let up: Double = i % 2 == 0 ? rnd(0, rise * 0.35) : rnd(rise * 0.55, rise)
+            pts.append(CGPoint(x: W * Double(i) / 7, y: H * (base - up)))
+        }
+        pts.append(CGPoint(x: W, y: H)); pts.append(CGPoint(x: 0, y: H))
+        let fade = Gradient(colors: [palette.night.opacity(opacity), palette.night.opacity(0)])
+        ctx.fill(Path { $0.addLines(pts); $0.closeSubpath() }, with: .linearGradient(fade, startPoint: CGPoint(x: 0, y: H * (base - rise)), endPoint: CGPoint(x: 0, y: H * 0.72)))
     }
 }
 
