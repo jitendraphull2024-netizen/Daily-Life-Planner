@@ -38,7 +38,7 @@ struct TodayView: View {
                 }
             }
             .sheet(isPresented: $themes) { NavigationStack { ThemeGallery().toolbar { Button("Done") { themes = false } } } }
-            .onGeometryChange(for: Bool.self) { $0.size.height < 720 } action: { compact = $0 }
+            .onGeometryChange(for: Bool.self) { $0.size.height < 620 } action: { compact = $0 }
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .sheet(isPresented: $settings) { SettingsView() }
             .onAppear { store.pinLesson() }
@@ -50,7 +50,7 @@ struct TodayView: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text(line).font(.title2.weight(.bold)).foregroundStyle(Theme.onSky).fixedSize(horizontal: false, vertical: true).lineLimit(compact ? 2 : 4).padding(.trailing, 104)
             HeroStage(pose: store.library[w.items[0].ex]?.pose ?? "squat", progress: store.phaseProgress)
-                .containerRelativeFrame(.vertical) { h, _ in h < 720 ? max(150, h * 0.27) : min(400, h * 0.40) }.padding(.vertical, compact ? 6 : 14)
+                .containerRelativeFrame(.vertical) { h, _ in h < 620 ? max(150, h * 0.27) : min(400, h * 0.40) }.padding(.vertical, compact ? 6 : 14)
             VStack(alignment: .leading, spacing: 12) {
                 Text(w.name).font(.system(size: compact ? 32 : 44, weight: .black).width(.expanded)).foregroundStyle(Theme.cream).lineLimit(2).minimumScaleFactor(0.55).fixedSize(horizontal: false, vertical: true)
                 Text(store.trainedToday ? "Already trained today. Rest is part of the plan." : w.blurb).foregroundStyle(Theme.cream.opacity(0.85)).lineLimit(compact ? 1 : 4).fixedSize(horizontal: false, vertical: true)

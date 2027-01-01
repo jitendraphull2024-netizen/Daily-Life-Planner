@@ -42,6 +42,7 @@ struct PlayerView: View {
                 if s == .background, !done, let e = ends { Reminders.timerDone(in: e.timeIntervalSinceNow, body: step.kind == .rest ? "Rest is over. \(step.exercise.name) next." : "\(step.exercise.name) done.") }
                 if s == .active { Reminders.cancelTimer() }
             }
+            .preferredColorScheme(done && Theme.p.light ? .light : .dark)     // keeps the clock readable on the dark stage
             .sensoryFeedback(.impact(weight: .heavy), trigger: i)
     }
     /// The colour drains from the screen as time runs out, so you can read the timer from across the room.

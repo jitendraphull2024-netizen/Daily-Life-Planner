@@ -53,27 +53,12 @@ jobs:
           shot t-holi -demo -tab today -hour 17 -theme holi
           shot t-ladakh -demo -tab today -hour 7 -theme ladakh
           shot t-chalk -demo -tab today -hour 10 -theme chalk
-          shot 1-train -demo -tab train -hour 17 -theme holi
-          shot 1-train-lower -demo -tab train -hour 17 -bottom
-          shot 1-fuel -demo -tab fuel -hour 10 -theme monsoon
           shot 1-learn -demo -tab learn -hour 7 -theme ladakh
-          shot 1-learn-chalk -demo -tab learn -hour 10 -theme chalk
-          shot 1-me -demo -tab me -hour 21 -theme stealth
           shot 2-player -demo -player -theme monsoon
           shot 2-player-chalk -demo -player -theme chalk
-          shot 2-finish -demo -finish -theme holi
           WAIT=12
-          shot 3-settings -demo -tab today -settings
           shot 3-themes -demo -tab today -themes -hour 17
-          shot 3-widget-large -demo -widgets -hour 17
           shot 3-widget-xl -demo -widgets -xl -hour 17
-          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS-2' in r['identifier']][0])")
-          for m in "iPhone SE (3rd generation)" "iPhone 13 mini" "iPhone 17e"; do
-            if SE=$(xcrun simctl create small "$m" "$RT" 2>/dev/null); then
-              echo "small phone: $m" >> out/versions.txt; xcrun simctl shutdown "$ID"; ID=$SE; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"; install
-              shot 9-small-today -demo -tab today -hour 17; shot 9-small-player -demo -player; break
-            fi
-          done
       - name: Write the SideStore source
         run: |
           cp App/Assets.xcassets/AppIcon.appiconset/icon.png out/icon.png
