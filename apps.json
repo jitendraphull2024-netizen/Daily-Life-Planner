@@ -15,19 +15,19 @@
    "category": "lifestyle",
    "versions": [
     {
-     "version": "2.0.24",
-     "buildVersion": "24",
-     "date": "2027-01-01T06:14:08Z",
+     "version": "2.0.25",
+     "buildVersion": "25",
+     "date": "2027-01-01T06:29:52Z",
      "localizedDescription": "Latest build. Your data stays on the phone.",
      "downloadURL": "https://raw.githubusercontent.com/jitendraphull2024-netizen/Daily-Life-Planner/glowup-output/GlowUp.ipa",
-     "size": 1049809,
+     "size": 1032380,
      "minOSVersion": "26.0"
     }
    ],
-   "version": "2.0.24",
-   "versionDate": "2027-01-01T06:14:08Z",
+   "version": "2.0.25",
+   "versionDate": "2027-01-01T06:29:52Z",
    "downloadURL": "https://raw.githubusercontent.com/jitendraphull2024-netizen/Daily-Life-Planner/glowup-output/GlowUp.ipa",
-   "size": 1049809,
+   "size": 1032380,
    "appPermissions": {
     "entitlements": [
      "com.apple.security.application-groups"
