@@ -1,0 +1,42 @@
+{
+ "name": "GlowUp",
+ "identifier": "org.gnugroup.glowup.source",
+ "sourceURL": "https://raw.githubusercontent.com/jitendraphull2024-netizen/Daily-Life-Planner/glowup-output/apps.json",
+ "iconURL": "https://raw.githubusercontent.com/jitendraphull2024-netizen/Daily-Life-Planner/glowup-output/icon.png",
+ "apps": [
+  {
+   "name": "GlowUp",
+   "bundleIdentifier": "org.gnugroup.glowup",
+   "developerName": "JP",
+   "subtitle": "Workouts, food, one lesson a day",
+   "localizedDescription": "Offline workouts, food, daily lessons, alarms and widgets.",
+   "iconURL": "https://raw.githubusercontent.com/jitendraphull2024-netizen/Daily-Life-Planner/glowup-output/icon.png",
+   "tintColor": "#FFB000",
+   "category": "lifestyle",
+   "versions": [
+    {
+     "version": "2.0.24",
+     "buildVersion": "24",
+     "date": "2027-01-01T06:14:08Z",
+     "localizedDescription": "Latest build. Your data stays on the phone.",
+     "downloadURL": "https://raw.githubusercontent.com/jitendraphull2024-netizen/Daily-Life-Planner/glowup-output/GlowUp.ipa",
+     "size": 1049809,
+     "minOSVersion": "26.0"
+    }
+   ],
+   "version": "2.0.24",
+   "versionDate": "2027-01-01T06:14:08Z",
+   "downloadURL": "https://raw.githubusercontent.com/jitendraphull2024-netizen/Daily-Life-Planner/glowup-output/GlowUp.ipa",
+   "size": 1049809,
+   "appPermissions": {
+    "entitlements": [
+     "com.apple.security.application-groups"
+    ],
+    "privacy": {
+     "NSAlarmKitUsageDescription": "Rings your wake-up and workout alarms."
+    }
+   }
+  }
+ ],
+ "news": []
+}

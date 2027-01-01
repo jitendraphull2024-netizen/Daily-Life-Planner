@@ -1,0 +1,24 @@
+Test Case '-[GlowUpTests.GlowUpTests testBadContentIsRejectedAndStateRoundTrips]' passed (0.021 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testBundledContentIsComplete]' passed (0.035 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testCompletingALesson]' passed (0.014 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testDeckIsStableAndFair]' passed (0.006 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testEquipmentUpgradesArriveInTheVTaperPhase]' passed (0.007 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testEveryWorkoutIsPlayableAndSensible]' passed (0.285 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testFeedParsing]' passed (0.038 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testFoodTargetsAreSafe]' passed (0.003 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testLessonsDoNotRepeatUntilAllSeen]' passed (0.190 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testLowImpactHasNoJumping]' passed (0.007 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testNewDayBringsNewLesson]' passed (0.012 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testNothingGoesOnlineWithoutAnAddressOrHttps]' passed (0.017 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testNotificationsFitTheSystemLimit]' passed (0.007 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testOldSavesStillOpen]' passed (0.005 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testPickedLengthIsRespected]' passed (0.234 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testPlateRespectsFoodChoice]' passed (0.016 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testProgressionThroughAllPhases]' passed (0.008 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testSideQuestsAreShortAndLeaveThePlanAlone]' passed (0.009 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testStreak]' passed (0.002 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testThemesAreCompleteAndSwitch]' passed (0.009 seconds).
+Test Case '-[GlowUpTests.GlowUpTests testWeeklyReview]' passed (0.003 seconds).
+	 Executed 21 tests, with 0 failures (0 unexpected) in 0.925 (2.379) seconds
+	 Executed 21 tests, with 0 failures (0 unexpected) in 0.925 (2.380) seconds
+	 Executed 21 tests, with 0 failures (0 unexpected) in 0.925 (2.383) seconds

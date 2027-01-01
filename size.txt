@@ -1,0 +1,18 @@
+2.8M	Payload/GlowUp.app
+-rw-r--r--  1 runner  staff    46824 Jan  1 05:56 Payload/GlowUp.app/Assets.car
+-rw-r--r--  1 runner  staff   281276 Jan  1 05:56 Payload/GlowUp.app/bossfight.caf
+-rw-r--r--  1 runner  staff    91648 Jan  1 05:56 Payload/GlowUp.app/content.json
+-rw-r--r--  1 runner  staff   281276 Jan  1 05:56 Payload/GlowUp.app/dhol.caf
+-rwxr-xr-x  1 runner  staff  1544304 Jan  1 05:56 Payload/GlowUp.app/GlowUp
+-rwxr-xr-x  1 runner  staff   267824 Jan  1 05:56 Payload/GlowUp.app/PlugIns/GlowUpWidget.appex/GlowUpWidget
+-rw-r--r--  1 runner  staff    23441 Jan  1 05:56 Payload/GlowUp.app/program.json
+-rw-r--r--  1 runner  staff   281276 Jan  1 05:56 Payload/GlowUp.app/sunrise.caf
+File:           Payload/GlowUp.app/bossfight.caf
+Data format:     1 ch,  22050 Hz, ima4 (0x00000000) 4 bits/channel, 34 bytes/packet, 64 frames/packet, 0 bytes/frame
+estimated duration: 24.000726 sec
+File:           Payload/GlowUp.app/dhol.caf
+Data format:     1 ch,  22050 Hz, ima4 (0x00000000) 4 bits/channel, 34 bytes/packet, 64 frames/packet, 0 bytes/frame
+estimated duration: 24.000726 sec
+File:           Payload/GlowUp.app/sunrise.caf
+Data format:     1 ch,  22050 Hz, ima4 (0x00000000) 4 bits/channel, 34 bytes/packet, 64 frames/packet, 0 bytes/frame
+estimated duration: 24.000726 sec
