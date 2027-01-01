@@ -1,79 +1,128 @@
 # GlowUp
 
-Offline-first iOS app: workouts, food, a daily lesson, and funny alarms. SwiftUI, iOS 26, no accounts, no analytics, no third-party code.
+An iPhone app for workouts, food, one good idea a day, and alarms with a sense of humour. It runs fully offline. SwiftUI, iOS 26 or later, no accounts, no analytics, no third-party code.
 
 <p>
-<img src="../../raw/glowup-output/1-today-morning.png" width="24%" alt="Today screen in the morning"> <img src="../../raw/glowup-output/1-today-night.png" width="24%" alt="Today screen at night"> <img src="../../raw/glowup-output/2-player.png" width="24%" alt="Workout timer"> <img src="../../raw/glowup-output/1-learn.png" width="24%" alt="Daily lesson">
+<img src="../../raw/glowup-output/1-today.png" width="24%" alt="Today, Sunset theme"> <img src="../../raw/glowup-output/t-ladakh.png" width="24%" alt="Ladakh theme"> <img src="../../raw/glowup-output/t-holi.png" width="24%" alt="Holi theme"> <img src="../../raw/glowup-output/t-stealth.png" width="24%" alt="Stealth theme">
 </p>
 
-The sky follows the real time of day, the V fills as you finish a phase, and in a workout the whole screen is the timer.
+## Install
 
-## 1. Get the app file
+Apple decides how long an app stays signed, and no app can change that. Pick one route.
 
-Every push to `main` is built and tested on a GitHub Mac. The result lands on the [`glowup-output`](../../tree/glowup-output) branch:
-
-- [`GlowUp.ipa`](../../blob/glowup-output/GlowUp.ipa): the app. Open it and choose **Download raw file**.
-- `*.png`: screenshots from the simulator.
-- `tests.txt` or, if a build failed, `errors.txt`.
-
-To build again without changing code: **Actions > Build > Run workflow**.
-
-## 2. Install on the iPhone
-
-1. On the computer: `sudo apt install usbmuxd`, then get iloader from its official page, https://github.com/nab138/iloader (or iloader.app).
-2. On the iPhone: install **LocalDevVPN** from the App Store. A passcode must be set.
-3. Connect the iPhone by USB, tap Trust, open iloader, sign in with your Apple Account, and install **SideStore (Stable)**.
-4. iPhone: Settings > General > VPN & Device Management > trust your account. Then Settings > Privacy & Security > Developer Mode > On. It restarts.
-5. Connect LocalDevVPN, open SideStore, sign in with the same Apple Account, and tap the **7 DAYS** counter once.
-6. Put `GlowUp.ipa` in the iPhone's Files app. In SideStore: My Apps > + > choose it.
-
-## 3. The 7-day limit
-
-Apple's free signing expires after 7 days. SideStore renews it on the phone, by itself when Wi-Fi and LocalDevVPN are on, but iOS doesn't guarantee background timing. Once a week, glance at the counter and tap Refresh All if it's low. If it expires, the app won't open until refreshed; your data stays. Don't delete the app, because that deletes the data. Save a backup in Alarms and settings.
-
-If you later pay for the Apple Developer Program, sign the same IPA with that account.
-
-## 4. Fresh content
-
-| What | Where it comes from | Needs setup? |
+| | Free Apple Account | Apple Developer Program, $99 a year |
 |---|---|---|
-| A new lesson every day | 92 built-in lessons from 64 books and sources, offline | No |
-| Research headlines | Learn > Fresh > **Get fresh content** (ScienceDaily, links only) | No |
-| New self-help books | Same button (Open Library catalogue) | No |
-| New lessons, meals, jokes, tips | Your own content file, checked every 30 days and by the same button | Yes, below |
+| USB cable | Once, for the first setup | Never |
+| Updates | Over Wi-Fi, inside SideStore | Tap a web link |
+| Keeps working for | 7 days, renewed by SideStore over Wi-Fi | 12 months per signing |
+| Ready now | Yes | Needs your account and signing set up first |
 
-To switch on the last row, run this once on a computer, then commit the changed `project.yml` and push:
+### Free route, step by step
+
+You do this once.
+
+1. **Computer:** `sudo apt install usbmuxd`, then get iloader from https://github.com/nab138/iloader.
+2. **iPhone:** install **LocalDevVPN** from the App Store. Your iPhone needs a passcode.
+3. **Connect by USB.** Tap Trust, open iloader, sign in with your Apple Account, install **SideStore (Stable)**.
+4. **iPhone:** Settings > General > VPN & Device Management > trust your account. Then Settings > Privacy & Security > Developer Mode > On.
+5. **Open SideStore** with LocalDevVPN connected. Sign in with the same Apple Account and tap the **7 DAYS** counter once.
+6. **Unplug the cable.** In SideStore, go to Sources, tap +, and paste:
+
+   ```
+   https://raw.githubusercontent.com/jitendraphull2024-netizen/Daily-Life-Planner/glowup-output/apps.json
+   ```
+
+7. Install **GlowUp** from that source. If SideStore asks about app extensions, keep them: that's the widgets.
+
+From then on new versions appear in SideStore by themselves, without a cable.
+
+**The weekly renewal.** SideStore tries to renew in the background when Wi-Fi and LocalDevVPN are on. iOS doesn't promise when that runs, so look at the counter once a week and tap **Refresh All** if it's low. If it runs out, GlowUp won't open until you refresh. Your data stays.
+
+**Never delete the app to fix something.** That deletes your data. Save a backup first: Today > clock icon > Backup.
+
+### Paid route
+
+With a developer account the app can be signed for your iPhone and installed by tapping a link on any https site. Signing has to be redone once a year. This isn't set up in the repo yet.
+
+### Use your own web space (FTP)
+
+iPhones only install from an `https://` address, but you can fill that address over FTP:
 
 ```bash
-./publish-content.sh
+# ~/.netrc holds the login:  machine ftp.example.com login NAME password SECRET
+./upload-ftp.sh ftp://ftp.example.com/public_html/glowup https://example.com/glowup
 ```
 
-It puts `content.json` in an unlisted GitHub gist (anyone with the link can read it) and writes that address into the app. To send new content to your phone later: add lines to `tools/lessons.txt` and `tools/examples.txt` (same line order) or `tools/build_content.py`, raise `version` in `tools/build_content.py`, then run `./publish-content.sh` again. No rebuild or reinstall needed.
+Then use `https://example.com/glowup/apps.json` as the source in step 6. Do this if you make the repo private, because GitHub's address stops working then.
 
-Lessons are short summaries in our own words with credit to the author. Keep it that way: don't paste book text in.
+## Using the app
 
-## 5. Widget and Apple Health
+| Tab | What's there |
+|---|---|
+| **Today** | Next workout, water, your week, today's idea, the monthly challenge. Palette icon: themes. Clock icon: alarms and settings |
+| **Train** | Four phases from home cardio to strength, six short side quests, every move animated |
+| **Fuel** | A plate for the day and a protein count |
+| **Learn** | One five-minute lesson a day, the library, style tips, life hacks, fresh content |
+| **Me** | Measurements, photos, weekly review, widget previews |
 
-- **Widget:** open GlowUp once, then long-press the Home Screen > Edit > Add Widget > GlowUp. It uses a second App ID on your Apple Account. If SideStore asks to remove app extensions, keep them.
-- **Health, through Apple's Shortcuts app:** Automation > + > Time of Day > daily, Run Immediately. Add *Find Health Samples* (Steps, today), *Calculate Statistics* (Sum), then GlowUp *Log steps*. For weight: *Find Health Samples* (Weight, latest 1), then GlowUp *Log weight*. GlowUp never asks for Health access itself, because sources disagree on whether free signing allows it.
+**First day:** open an alarm and tap **Test this alarm**. Keep your usual alarm until you've heard it ring.
+
+**Themes:** Sunset, Stealth, Monsoon, Holi, Ladakh and Track day. Widgets follow along. Stealth is true black, which uses the least power on OLED screens.
+
+**Widgets:** hold an empty spot on the Home Screen > Edit > Add Widget > GlowUp.
+
+| Widget | Sizes |
+|---|---|
+| Dashboard | Small, medium, large, extra large (iOS 27), Lock Screen |
+| Today's idea | Small, medium, large, Lock Screen |
+| Your week | Small, medium, Lock Screen |
+| Water (tap to add a glass) | Small, medium, Lock Screen |
+
+**Apple Health:** use Apple's Shortcuts app to pass your steps or weight to GlowUp's *Log steps* and *Log weight* actions.
+
+## Online only when you say so
+
+The app goes online in one case: you press **Get fresh content** (Learn > Fresh, or in settings). It fetches everything at once and gives up after ten seconds:
+
+- new lessons, meals, jokes and tips from this repo
+- research headlines from ScienceDaily (links only)
+- new self-help books from Open Library
+
+Tapping a headline opens it in Safari. Nothing else uses the network.
+
+**To publish new content:** edit `tools/lessons.txt` and `tools/examples.txt` (same line order) or `tools/build_content.py`, raise `version` there, run `python3 tools/build_content.py`, commit and push. Press the button on the phone. No reinstall. Lessons are short summaries in our own words with credit, so don't paste book text in.
+
+## Battery and storage
+
+- No background tasks, no location, no network in the background.
+- Animations run at 30 frames a second, 15 in Low Power Mode, and the Today trainer rests after 12 seconds. Tap to replay.
+- Theme scenery is drawn once, not animated.
+- Widgets are planned a day ahead and redraw only when something changes.
+- Notifications and alarms repeat inside iOS, so the app doesn't need to run.
+- Themes, demos and icons are drawn in code. Progress photos are saved small, as HEIC.
+- `size.txt` on the [`glowup-output`](../../tree/glowup-output) branch lists the size of the current build.
 
 ## Troubleshooting
 
 | Problem | Try |
 |---|---|
-| iPhone not found | Unlock it, tap Trust, then `systemctl status usbmuxd` |
-| App won't open after a week | Connect LocalDevVPN, SideStore > Refresh All |
-| SideStore VPN errors on iOS 26.4 or later | Reinstall SideStore with the current iloader |
-| No alarm sound | Settings > Apps > GlowUp > allow alarms, then use Test this alarm |
+| App won't open after a week | Connect LocalDevVPN, SideStore > My Apps > Refresh All |
+| SideStore errors on iOS 26.4 or later | Reinstall SideStore with the current iloader |
+| Update doesn't show up | Pull down on SideStore's Sources page. GitHub can take five minutes |
+| Widget says to open GlowUp | Open the app once. If it stays, reinstall from the source and keep app extensions |
+| No extra-large size | It needs iOS 27 |
+| No alarm sound | Settings > Apps > GlowUp > allow alarms, then test it |
 
-## Layout
+## For developers
+
+Every push to `main` is built and tested on a GitHub Mac. Good builds land on `glowup-output`, failed ones on `glowup-failed` with `errors.txt`.
 
 | Path | What |
 |---|---|
-| `App/Engine.swift` | Plan, scaling, streaks, food targets, reminder schedule (pure logic) |
-| `App/Reminders.swift` | Notifications and AlarmKit alarms |
-| `App/Learn.swift`, `App/Lessons.swift` | Daily lessons, audio, weekly review, live headlines, Siri and Shortcuts |
-| `Widget/`, `Shared/` | Home and Lock Screen widget |
-| `App/Store.swift` | Saved state and content updates |
+| `App/Engine.swift` | Plan, scaling, streaks, food targets, reminders (pure logic) |
+| `App/Store.swift` | Saved state and the content button |
+| `App/Looks.swift`, `Shared/Palette.swift` | Themes and scenery |
+| `App/Reminders.swift` | Notifications and AlarmKit |
+| `Shared/`, `Widget/` | Widget faces, shared with the in-app previews |
 | `tools/` | Scripts that generate content, poses, icon and sounds |
 | `Tests/` | Unit tests |
