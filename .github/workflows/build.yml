@@ -83,10 +83,15 @@ jobs:
         run: |
           # A failed build goes to its own branch, so the phone always sees the last good one.
           B=glowup-output; [ "${{ job.status }}" = success ] || B=glowup-failed
-          rm -f out/test.log; [ "$B" = glowup-output ] && rm -f out/build.log
+          xcrun simctl shutdown all || true      # simulators can starve the network
+          rm -f out/test.log; if [ "$B" = glowup-output ]; then rm -f out/build.log; fi
           cd out && git init -q -b $B && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Results for ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" $B
+          for t in 1 2 3 4 5 6 7 8; do
+            git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" $B && exit 0
+            echo "Upload attempt $t failed"; sleep $((t * 10))
+          done
+          exit 1
 
   # Same app, built with the iOS 27 tools so the extra-large widget is included. These Macs are often busy;
   # if none is free, the app from the first job stays in place. Re-run this job from the Actions tab to try again.
