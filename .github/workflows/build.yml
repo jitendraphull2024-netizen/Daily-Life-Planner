@@ -6,14 +6,14 @@ permissions: { contents: write }
 concurrency: { group: build, cancel-in-progress: true }
 jobs:
   ios:
-    runs-on: xcode-27      # needed for the iOS 27 extra-large widget; the app still runs on iOS 26
+    runs-on: macos-26-intel   # starts within seconds; the second job adds what needs the iOS 27 tools
     timeout-minutes: 45
     env:
-      VERSION: 2.0.${{ github.run_number }}
-      BUILD: ${{ github.run_number }}
       BASE: https://raw.githubusercontent.com/${{ github.repository }}/glowup-output
     steps:
       - uses: actions/checkout@v4
+      - run: |
+          echo "BUILD=$((GITHUB_RUN_NUMBER * 2))" >> "$GITHUB_ENV"; echo "VERSION=2.0.$((GITHUB_RUN_NUMBER * 2))" >> "$GITHUB_ENV"
       - name: Generate project
         run: |
           mkdir -p out
@@ -86,3 +86,46 @@ jobs:
           cd out && git init -q -b $B && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Results for ${GITHUB_SHA}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" $B
+
+  # Same app, built with the iOS 27 tools so the extra-large widget is included. These Macs are often busy;
+  # if none is free, the app from the first job stays in place. Re-run this job from the Actions tab to try again.
+  extra-large:
+    needs: ios
+    runs-on: xcode-27
+    continue-on-error: true
+    timeout-minutes: 40
+    env:
+      BASE: https://raw.githubusercontent.com/${{ github.repository }}/glowup-output
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "BUILD=$((GITHUB_RUN_NUMBER * 2 + 1))" >> "$GITHUB_ENV"; echo "VERSION=2.0.$((GITHUB_RUN_NUMBER * 2 + 1))" >> "$GITHUB_ENV"
+      - name: Generate project
+        run: |
+          mkdir -p out
+          xcodebuild -version | tee out/versions.txt
+          curl -fsSL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
+          "$(find /tmp/xcodegen -name xcodegen -type f -perm -u+x | head -1)" generate
+      - name: Build the app
+        run: |
+          set -o pipefail
+          xcodebuild -project GlowUp.xcodeproj -scheme GlowUp -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$BUILD CODE_SIGNING_ALLOWED=NO build > out/build.log 2>&1 || { grep -E "error:" out/build.log | sort -u > out/errors.txt; tail -40 out/build.log; exit 1; }
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/GlowUp.app Payload/
+          # Ad-hoc signature that only carries the entitlements. SideStore reads them and re-signs with your Apple Account.
+          codesign -f -s - --entitlements Widget/GlowUpWidget.entitlements Payload/GlowUp.app/PlugIns/GlowUpWidget.appex
+          codesign -f -s - --entitlements App/GlowUp.entitlements Payload/GlowUp.app
+          zip -qry out/GlowUp.ipa Payload
+          { du -sh Payload/GlowUp.app; find Payload/GlowUp.app -type f -size +20k -exec ls -la {} +; for f in Payload/GlowUp.app/*.caf; do afinfo "$f" | grep -E "File:|Data format|duration"; done; } > out/size.txt
+      - name: Test
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS-27' in k for x in d[k] if x['name'].startswith('iPhone 1')][-1])")
+          xcodebuild -project GlowUp.xcodeproj -scheme GlowUp -destination "id=$ID" -derivedDataPath build CODE_SIGN_IDENTITY=- test > test.log 2>&1 || { grep -E "error:|failed" test.log | sort -u; exit 1; }
+      - name: Publish over the first build
+        run: |
+          git fetch -q origin glowup-output && git worktree add -q --detach /tmp/result FETCH_HEAD
+          cp out/GlowUp.ipa out/size.txt /tmp/result/ && cp out/versions.txt /tmp/result/versions-extra-large.txt
+          python3 tools/make_source.py out/GlowUp.ipa "$BASE" "$VERSION" "$BUILD" /tmp/result/apps.json
+          cd /tmp/result && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Extra-large widget build for ${GITHUB_SHA}"
+          git push -q origin HEAD:glowup-output
